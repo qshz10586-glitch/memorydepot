@@ -1,0 +1,42 @@
+枫桥 · MemoryDepot
+Copyright 2026 MemoryDepot contributors
+
+This product includes software developed by the MemoryDepot project
+(https://github.com/qshz10586-glitch/memorydepot).
+
+Attribution request
+-------------------
+If you distribute a fork or a derivative work, please keep this file intact and
+credit the original project in your README, for example:
+
+    Based on 枫桥 · MemoryDepot — https://github.com/qshz10586-glitch/memorydepot
+
+Please publish forks under a different product name. "MemoryDepot" and "枫桥"
+identify this project only; Apache License 2.0, Section 6 does not grant
+trademark rights.
+
+Upstream acknowledgements
+-------------------------
+- RikkaHub (https://github.com/rikkahub/rikkahub) — the version catalog is built
+  from its published database schema metadata (Room schema JSON). No upstream
+  source code is included.
+- Chatbox, Cherry Studio, Kelivo, Operit, DeepSeek — backup format compatibility
+  was implemented from their exported backup files and observed behaviour. No
+  upstream source code is included.
+
+Third-party components
+----------------------
+Windows build (bundled by PyInstaller):
+- Python — PSF License Agreement 2.0
+- Tcl/Tk — Tcl/Tk License (BSD-style)
+- PyInstaller bootloader — GPL 2.0 with the PyInstaller bootloader exception
+
+Android build:
+- Chaquopy — MIT License
+- Android framework and WebView — provided by the device platform
+
+Trademarks
+----------
+All product names, logos and icons of third-party applications remain the
+property of their respective owners. They are used here only to identify the
+products whose backup formats this tool converts.

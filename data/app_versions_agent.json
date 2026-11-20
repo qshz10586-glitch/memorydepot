@@ -1,0 +1,11 @@
+{
+  "verified_on": "2026-11-05",
+  "note": "rikkahub-agent 各 tag 的 AppDatabase.kt version",
+  "points": [
+    { "app_version": "2.4.5-agent.2", "db_version": 30 },
+    { "app_version": "2.4.10-agent.0", "db_version": 30 },
+    { "app_version": "2.4.16-agent.0", "db_version": 30 },
+    { "app_version": "2.5.1-agent.0", "db_version": 31 },
+    { "app_version": "2.5.1-agent.1", "db_version": 31 }
+  ]
+}

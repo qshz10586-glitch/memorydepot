@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+data/schemas/
+*.zip
+!tests/**/*.zip
+output/
+_samples/
+_tmp_smoke/
+
+# 本地分析/归档/构建产物
+_analysis/
+_archive/
+_apks/
+_results/
+build/
+dist/
+android/.gradle/
+android/app/build/
+# 签名密钥库与口令不入库
+android/keystore/*.jks
+android/keystore/keystore.properties
+# 本地 Claude/开发机配置
+.claude/
+_scripts/dev/
+_tmp_deepseek_profile/
