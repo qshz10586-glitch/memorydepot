@@ -59,7 +59,7 @@ EN: dict[str, str] = {
     "2.x 备份 ZIP": "2.x backup ZIP",
     "agent 等 fork 备份，按表结构推断等价版本":
         "fork backups such as agent; equivalent version inferred from the schema",
-    "0.9.4–3.2.0 · 含 agent": "0.9.4–3.2.0 · incl. agent",
+    "0.9.4–3.3.4 · 含 agent": "0.9.4–3.3.4 · incl. agent",
     # 保存位置与底部栏
     "保存位置": "Save location",
     "打开": "Open",
@@ -683,10 +683,10 @@ EN.update({
     "1.23.3 起共用 V2 备份格式；1.23.5 只有桌面版，没有 Android 包":
         "From 1.23.3 they share the V2 backup format; 1.23.5 is desktop-only with no "
         "Android build",
-    "1.3.3–1.3.5 都通过「从 Chatbox 导入」读取同一种 V2 格式":
-        "1.3.3–1.3.5 all read the same V2 format via Import from Chatbox",
-    "2.1.9–2.2.0 共用备份格式 7，恢复时按目标版本自动迁移":
-        "2.1.9–2.2.0 share backup format 7 and migrate automatically per target version "
+    "1.3.3–1.3.8 都通过「从 Chatbox 导入」读取同一种 V2 格式":
+        "1.3.3–1.3.8 all read the same V2 format via Import from Chatbox",
+    "2.1.9–2.2.6 共用备份格式 7，恢复时按目标版本自动迁移":
+        "2.1.9–2.2.6 share backup format 7 and migrate automatically per target version "
         "on restore",
     "DeepSeek 只能导出 ZIP，没有导入入口；把 .md 上传或粘贴到对话":
         "DeepSeek can only export ZIP and has no import entry; upload or paste the .md "

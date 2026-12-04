@@ -15,7 +15,7 @@ APP_VERSIONS: dict[str, dict] = {
     },
     "chatbox": {
         "name": "Chatbox",
-        "versions": ["1.24.3", "1.24.2", "1.23.4"],
+        "versions": ["1.24.4", "1.24.3", "1.24.2"],
         "format": "Chatbox V2 备份 ZIP",
         "note": "1.23.3 起共用 V2 备份格式；1.23.5 只有桌面版，没有 Android 包",
     },
@@ -27,15 +27,15 @@ APP_VERSIONS: dict[str, dict] = {
     },
     "cherry": {
         "name": "Cherry Studio",
-        "versions": ["2.2.0", "2.1.10", "2.1.9"],
+        "versions": ["2.2.6", "2.2.5", "2.2.3"],
         "format": "Cherry Studio 2.x 备份 ZIP（格式 7）",
-        "note": "2.1.9–2.2.0 共用备份格式 7，恢复时按目标版本自动迁移",
+        "note": "2.1.9–2.2.6 共用备份格式 7，恢复时按目标版本自动迁移",
     },
     "kelivo": {
         "name": "Kelivo",
-        "versions": ["1.3.5", "1.3.4", "1.3.3"],
+        "versions": ["1.3.8", "1.3.7", "1.3.6"],
         "format": "Chatbox V2 备份 ZIP（Kelivo「从 Chatbox 导入」）",
-        "note": "1.3.3–1.3.5 都通过「从 Chatbox 导入」读取同一种 V2 格式",
+        "note": "1.3.3–1.3.8 都通过「从 Chatbox 导入」读取同一种 V2 格式",
     },
 }
 

@@ -163,8 +163,10 @@ PAGE = r"""<!doctype html>
   }
   .hero {
     position: relative;
-    display: flex; align-items: flex-start; justify-content: space-between;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    column-gap: 12px;
     margin-bottom: 14px;
   }
   .brand { display: flex; align-items: center; }
@@ -207,7 +209,7 @@ PAGE = r"""<!doctype html>
     font-size: 30px; font-weight: 650; letter-spacing: .01em;
     line-height: 1.2;
   }
-  .chips { display: flex; flex-wrap: wrap; padding-top: 6px; }
+  .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; padding-top: 10px; }
   .chip + .chip { margin-left: 8px; }
   .chip {
     display: inline-flex; align-items: center;
@@ -223,7 +225,7 @@ PAGE = r"""<!doctype html>
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
   }
   .lang-toggle {
-    position: absolute; top: 18px; right: 18px;
+    position: static; justify-self: end;
     font-size: 11.5px; letter-spacing: .04em;
     color: var(--muted);
     border: 1px solid var(--line-strong);
@@ -1143,11 +1145,11 @@ PAGE = r"""<!doctype html>
         <h1>枫桥</h1>
       </div>
     </div>
+    <a class="lang-toggle" href="__LANG_LINK__" title="__LANG_TITLE__">__LANG_LABEL__</a>
     <div class="chips">
-      <span class="chip"><i></i>RikkaHub 0.9.4–3.2.0</span>
+      <span class="chip"><i></i>RikkaHub 0.9.4–3.3.4</span>
       <span class="chip"><i></i>RikkaHub agent 2.4.5–2.5.1</span>
     </div>
-    <a class="lang-toggle" href="__LANG_LINK__" title="__LANG_TITLE__">__LANG_LABEL__</a>
   </header>
 
   <p class="lede">AI 聊天备份转换：在不同应用和版本之间搬运对话、记忆与附件。原备份只读，结果另存为新文件。</p>
@@ -1223,7 +1225,7 @@ PAGE = r"""<!doctype html>
           </button>
           <button type="button" class="app-card" data-app="upstream" aria-checked="false">
             <span class="app-icon rikka"><img src="__RIKKAHUB_ICON__" alt=""></span>
-            <span class="app-meta"><span class="app-name">RikkaHub</span><span class="app-sub">0.9.4–3.2.0 · 含 agent</span></span>
+            <span class="app-meta"><span class="app-name">RikkaHub</span><span class="app-sub">0.9.4–3.3.4 · 含 agent</span></span>
             <span class="app-check">✓</span>
           </button>
           <button type="button" class="app-card" data-app="cherry" aria-checked="false">

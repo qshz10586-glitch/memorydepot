@@ -308,16 +308,16 @@ class XAppImportTest(unittest.TestCase):
         self.assertEqual(model_ids, [None])
 
     def test_xapp_versions(self):
-        self.assertEqual(xapps.normalize_app_version("chatbox", "1.23.4"), "1.23.4")
-        self.assertEqual(xapps.normalize_app_version("chatbox", "9.9.9"), "1.24.3")
-        self.assertEqual(xapps.normalize_app_version("cherry", None), "2.2.0")
-        self.assertEqual(xapps.normalize_app_version("kelivo", "1.3.3"), "1.3.3")
+        self.assertEqual(xapps.normalize_app_version("chatbox", "1.24.3"), "1.24.3")
+        self.assertEqual(xapps.normalize_app_version("chatbox", "9.9.9"), "1.24.4")
+        self.assertEqual(xapps.normalize_app_version("cherry", None), "2.2.6")
+        self.assertEqual(xapps.normalize_app_version("kelivo", "1.3.7"), "1.3.7")
         source = self.make_chatbox_json()
         target = self.tmp / "cherry-219.zip"
-        xapps.export_to(source, "cherry", target, app_version="2.1.9")
+        xapps.export_to(source, "cherry", target, app_version="2.2.6")
         with zipfile.ZipFile(target) as zf:
             metadata = json.loads(zf.read("metadata.json"))
-        self.assertEqual(metadata["appVersion"], "2.1.9")
+        self.assertEqual(metadata["appVersion"], "2.2.6")
         self.assertEqual(metadata["version"], 7)
 
     def test_cherry_output_name(self):

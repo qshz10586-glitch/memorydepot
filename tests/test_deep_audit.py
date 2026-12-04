@@ -138,7 +138,7 @@ class WebAppVersionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="web-version-") as tmp:
             source = fixtures.build_backup(Path(tmp) / "src", 32, self.catalog)
             req = urllib.request.Request(
-                self.base + "/convert?to=0&profile=cherry&app_version=2.1.9",
+                self.base + "/convert?to=0&profile=cherry&app_version=2.2.6",
                 data=source.read_bytes(),
                 headers={"Content-Type": "application/zip"},
                 method="POST",
@@ -149,7 +149,7 @@ class WebAppVersionTest(unittest.TestCase):
                 data = resp.read()
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
                 meta = json.loads(zf.read("metadata.json"))
-            self.assertEqual(meta["appVersion"], "2.1.9")
+            self.assertEqual(meta["appVersion"], "2.2.6")
 
 
 if __name__ == "__main__":

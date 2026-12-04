@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-02T03:04:28+0800",
+ "generated_at": "2026-12-04T19:57:15+0800",
  "source": "https://github.com/rikkahub/rikkahub/tree/master/app/schemas",
  "versions": {
   "1": {
@@ -10474,6 +10474,1706 @@
        "type": "TEXT",
        "not_null": false,
        "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_workspaces_root",
+       "unique": true,
+       "column_names": [
+        "root"
+       ],
+       "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_workspaces_root` ON `workspaces` (`root`)"
+      },
+      {
+       "name": "index_workspaces_updated_at",
+       "unique": false,
+       "column_names": [
+        "updated_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_workspaces_updated_at` ON `workspaces` (`updated_at`)"
+      }
+     ]
+    },
+    "conversation_folder": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `conversation_folder` (`id` TEXT NOT NULL, `assistant_id` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_index` INTEGER NOT NULL DEFAULT 0, `create_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "sort_index": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": "0",
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_conversation_folder_assistant_id",
+       "unique": false,
+       "column_names": [
+        "assistant_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_conversation_folder_assistant_id` ON `conversation_folder` (`assistant_id`)"
+      }
+     ]
+    },
+    "media_creation_session": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `media_creation_session` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `draft` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `update_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "title": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "draft": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "update_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "media_creation_node": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `media_creation_node` (`id` TEXT NOT NULL, `session_id` TEXT NOT NULL, `selected_record_id` TEXT NOT NULL, `create_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`session_id`) REFERENCES `media_creation_session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "session_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "selected_record_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_media_creation_node_session_id",
+       "unique": false,
+       "column_names": [
+        "session_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_media_creation_node_session_id` ON `media_creation_node` (`session_id`)"
+      }
+     ]
+    },
+    "media_creation_record": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `media_creation_record` (`id` TEXT NOT NULL, `session_id` TEXT NOT NULL, `node_id` TEXT NOT NULL, `provider_id` TEXT NOT NULL, `provider_name` TEXT NOT NULL, `model_id` TEXT NOT NULL, `kind` TEXT NOT NULL, `prompt` TEXT NOT NULL, `params` TEXT NOT NULL, `inputs` TEXT NOT NULL, `status` TEXT NOT NULL, `task_id` TEXT, `error` TEXT, `outputs` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `update_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`session_id`) REFERENCES `media_creation_session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`node_id`) REFERENCES `media_creation_node`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "session_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "node_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "provider_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "provider_name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "kind": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "prompt": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "params": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "inputs": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "status": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "task_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "error": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "outputs": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "update_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_media_creation_record_session_id",
+       "unique": false,
+       "column_names": [
+        "session_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_media_creation_record_session_id` ON `media_creation_record` (`session_id`)"
+      },
+      {
+       "name": "index_media_creation_record_node_id",
+       "unique": false,
+       "column_names": [
+        "node_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_media_creation_record_node_id` ON `media_creation_record` (`node_id`)"
+      }
+     ]
+    },
+    "translation_history": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `translation_history` (`id` TEXT NOT NULL, `source_text` TEXT NOT NULL, `translated_text` TEXT NOT NULL, `target_language` TEXT NOT NULL, `model_id` TEXT NOT NULL, `create_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "source_text": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "translated_text": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "target_language": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_translation_history_create_at",
+       "unique": false,
+       "column_names": [
+        "create_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_translation_history_create_at` ON `translation_history` (`create_at`)"
+      }
+     ]
+    },
+    "usage_record": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `usage_record` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `created_at` INTEGER NOT NULL, `source` TEXT NOT NULL, `provider_id` TEXT, `model_id` TEXT, `model_name` TEXT, `assistant_id` TEXT, `conversation_id` TEXT, `prompt_tokens` INTEGER NOT NULL, `completion_tokens` INTEGER NOT NULL, `cached_tokens` INTEGER NOT NULL)",
+     "columns": {
+      "id": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "source": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "provider_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "model_name": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "conversation_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "prompt_tokens": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "completion_tokens": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "cached_tokens": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_usage_record_created_at",
+       "unique": false,
+       "column_names": [
+        "created_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_usage_record_created_at` ON `usage_record` (`created_at`)"
+      }
+     ]
+    }
+   }
+  },
+  "33": {
+   "identity_hash": "4f4fdab22c6285532d14f7736323b104",
+   "tables": {
+    "ConversationEntity": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `ConversationEntity` (`id` TEXT NOT NULL, `assistant_id` TEXT NOT NULL DEFAULT '0950e2dc-9bd5-4801-afa3-aa887aa36b4e', `title` TEXT NOT NULL, `nodes` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `update_at` INTEGER NOT NULL, `suggestions` TEXT NOT NULL DEFAULT '[]', `is_pinned` INTEGER NOT NULL DEFAULT 0, `custom_system_prompt` TEXT NOT NULL DEFAULT '', `mode_injection_ids` TEXT NOT NULL DEFAULT '[]', `lorebook_ids` TEXT NOT NULL DEFAULT '[]', `workspace_cwd` TEXT NOT NULL DEFAULT '', `folder_id` TEXT NOT NULL DEFAULT '', `config` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'0950e2dc-9bd5-4801-afa3-aa887aa36b4e'",
+       "primary_key": false
+      },
+      "title": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "nodes": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "update_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "suggestions": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
+       "primary_key": false
+      },
+      "is_pinned": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": "0",
+       "primary_key": false
+      },
+      "custom_system_prompt": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      },
+      "mode_injection_ids": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
+       "primary_key": false
+      },
+      "lorebook_ids": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
+       "primary_key": false
+      },
+      "workspace_cwd": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      },
+      "folder_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      },
+      "config": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "memory_file": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `memory_file` (`assistant_id` TEXT NOT NULL, `path` TEXT NOT NULL, `content` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`assistant_id`, `path`))",
+     "columns": {
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "path": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "content": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "memory_consolidation": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `memory_consolidation` (`conversation_id` TEXT NOT NULL, `consolidated_at` INTEGER NOT NULL, PRIMARY KEY(`conversation_id`), FOREIGN KEY(`conversation_id`) REFERENCES `ConversationEntity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "conversation_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "consolidated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "GenMediaEntity": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `GenMediaEntity` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `path` TEXT NOT NULL, `model_id` TEXT NOT NULL, `prompt` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `type` TEXT NOT NULL DEFAULT 'image_generation', `source_paths` TEXT)",
+     "columns": {
+      "id": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "path": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "prompt": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'image_generation'",
+       "primary_key": false
+      },
+      "source_paths": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "message_node": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `message_node` (`id` TEXT NOT NULL, `conversation_id` TEXT NOT NULL, `node_index` INTEGER NOT NULL, `messages` TEXT NOT NULL, `select_index` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`conversation_id`) REFERENCES `ConversationEntity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "conversation_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "node_index": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "messages": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "select_index": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_message_node_conversation_id_node_index",
+       "unique": false,
+       "column_names": [
+        "conversation_id",
+        "node_index"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_message_node_conversation_id_node_index` ON `message_node` (`conversation_id`, `node_index`)"
+      }
+     ]
+    },
+    "managed_files": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `managed_files` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `folder` TEXT NOT NULL, `relative_path` TEXT NOT NULL, `display_name` TEXT NOT NULL, `mime_type` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+     "columns": {
+      "id": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "folder": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "relative_path": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "display_name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "mime_type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "size_bytes": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_managed_files_relative_path",
+       "unique": true,
+       "column_names": [
+        "relative_path"
+       ],
+       "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_managed_files_relative_path` ON `managed_files` (`relative_path`)"
+      },
+      {
+       "name": "index_managed_files_folder",
+       "unique": false,
+       "column_names": [
+        "folder"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_managed_files_folder` ON `managed_files` (`folder`)"
+      }
+     ]
+    },
+    "favorites": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `favorites` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `ref_key` TEXT NOT NULL, `ref_json` TEXT NOT NULL, `snapshot_json` TEXT NOT NULL, `meta_json` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "ref_key": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "ref_json": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "snapshot_json": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "meta_json": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_favorites_ref_key",
+       "unique": true,
+       "column_names": [
+        "ref_key"
+       ],
+       "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_favorites_ref_key` ON `favorites` (`ref_key`)"
+      },
+      {
+       "name": "index_favorites_type",
+       "unique": false,
+       "column_names": [
+        "type"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_favorites_type` ON `favorites` (`type`)"
+      },
+      {
+       "name": "index_favorites_created_at",
+       "unique": false,
+       "column_names": [
+        "created_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_favorites_created_at` ON `favorites` (`created_at`)"
+      }
+     ]
+    },
+    "workspaces": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `workspaces` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `root` TEXT NOT NULL, `shell_status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `last_access_at` INTEGER, `tool_approvals` TEXT NOT NULL DEFAULT '{}', `shell_compatibility_mode` INTEGER NOT NULL DEFAULT 0, `type` TEXT NOT NULL DEFAULT 'LOCAL', `ssh_config` TEXT, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "root": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "shell_status": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "last_access_at": {
+       "type": "INTEGER",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "tool_approvals": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'{}'",
+       "primary_key": false
+      },
+      "shell_compatibility_mode": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": "0",
+       "primary_key": false
+      },
+      "type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'LOCAL'",
+       "primary_key": false
+      },
+      "ssh_config": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_workspaces_root",
+       "unique": true,
+       "column_names": [
+        "root"
+       ],
+       "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_workspaces_root` ON `workspaces` (`root`)"
+      },
+      {
+       "name": "index_workspaces_updated_at",
+       "unique": false,
+       "column_names": [
+        "updated_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_workspaces_updated_at` ON `workspaces` (`updated_at`)"
+      }
+     ]
+    },
+    "conversation_folder": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `conversation_folder` (`id` TEXT NOT NULL, `assistant_id` TEXT NOT NULL, `name` TEXT NOT NULL, `sort_index` INTEGER NOT NULL DEFAULT 0, `create_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "sort_index": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": "0",
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_conversation_folder_assistant_id",
+       "unique": false,
+       "column_names": [
+        "assistant_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_conversation_folder_assistant_id` ON `conversation_folder` (`assistant_id`)"
+      }
+     ]
+    },
+    "media_creation_session": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `media_creation_session` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `draft` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `update_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "title": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "draft": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "update_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "media_creation_node": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `media_creation_node` (`id` TEXT NOT NULL, `session_id` TEXT NOT NULL, `selected_record_id` TEXT NOT NULL, `create_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`session_id`) REFERENCES `media_creation_session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "session_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "selected_record_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_media_creation_node_session_id",
+       "unique": false,
+       "column_names": [
+        "session_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_media_creation_node_session_id` ON `media_creation_node` (`session_id`)"
+      }
+     ]
+    },
+    "media_creation_record": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `media_creation_record` (`id` TEXT NOT NULL, `session_id` TEXT NOT NULL, `node_id` TEXT NOT NULL, `provider_id` TEXT NOT NULL, `provider_name` TEXT NOT NULL, `model_id` TEXT NOT NULL, `kind` TEXT NOT NULL, `prompt` TEXT NOT NULL, `params` TEXT NOT NULL, `inputs` TEXT NOT NULL, `status` TEXT NOT NULL, `task_id` TEXT, `error` TEXT, `outputs` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `update_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`session_id`) REFERENCES `media_creation_session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`node_id`) REFERENCES `media_creation_node`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "session_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "node_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "provider_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "provider_name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "kind": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "prompt": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "params": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "inputs": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "status": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "task_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "error": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "outputs": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "update_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_media_creation_record_session_id",
+       "unique": false,
+       "column_names": [
+        "session_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_media_creation_record_session_id` ON `media_creation_record` (`session_id`)"
+      },
+      {
+       "name": "index_media_creation_record_node_id",
+       "unique": false,
+       "column_names": [
+        "node_id"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_media_creation_record_node_id` ON `media_creation_record` (`node_id`)"
+      }
+     ]
+    },
+    "translation_history": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `translation_history` (`id` TEXT NOT NULL, `source_text` TEXT NOT NULL, `translated_text` TEXT NOT NULL, `target_language` TEXT NOT NULL, `model_id` TEXT NOT NULL, `create_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "source_text": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "translated_text": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "target_language": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_translation_history_create_at",
+       "unique": false,
+       "column_names": [
+        "create_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_translation_history_create_at` ON `translation_history` (`create_at`)"
+      }
+     ]
+    },
+    "usage_record": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `usage_record` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `created_at` INTEGER NOT NULL, `source` TEXT NOT NULL, `provider_id` TEXT, `model_id` TEXT, `model_name` TEXT, `assistant_id` TEXT, `conversation_id` TEXT, `prompt_tokens` INTEGER NOT NULL, `completion_tokens` INTEGER NOT NULL, `cached_tokens` INTEGER NOT NULL)",
+     "columns": {
+      "id": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "source": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "provider_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "model_name": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "conversation_id": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "prompt_tokens": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "completion_tokens": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "cached_tokens": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_usage_record_created_at",
+       "unique": false,
+       "column_names": [
+        "created_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_usage_record_created_at` ON `usage_record` (`created_at`)"
+      }
+     ]
+    }
+   }
+  },
+  "34": {
+   "identity_hash": "4c94f9b43fb6614c97afcc5e53648650",
+   "tables": {
+    "ConversationEntity": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `ConversationEntity` (`id` TEXT NOT NULL, `assistant_id` TEXT NOT NULL DEFAULT '0950e2dc-9bd5-4801-afa3-aa887aa36b4e', `title` TEXT NOT NULL, `nodes` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `update_at` INTEGER NOT NULL, `suggestions` TEXT NOT NULL DEFAULT '[]', `is_pinned` INTEGER NOT NULL DEFAULT 0, `custom_system_prompt` TEXT NOT NULL DEFAULT '', `mode_injection_ids` TEXT NOT NULL DEFAULT '[]', `lorebook_ids` TEXT NOT NULL DEFAULT '[]', `workspace_cwd` TEXT NOT NULL DEFAULT '', `folder_id` TEXT NOT NULL DEFAULT '', `config` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'0950e2dc-9bd5-4801-afa3-aa887aa36b4e'",
+       "primary_key": false
+      },
+      "title": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "nodes": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "update_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "suggestions": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
+       "primary_key": false
+      },
+      "is_pinned": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": "0",
+       "primary_key": false
+      },
+      "custom_system_prompt": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      },
+      "mode_injection_ids": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
+       "primary_key": false
+      },
+      "lorebook_ids": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
+       "primary_key": false
+      },
+      "workspace_cwd": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      },
+      "folder_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      },
+      "config": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "''",
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "memory_file": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `memory_file` (`assistant_id` TEXT NOT NULL, `path` TEXT NOT NULL, `content` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`assistant_id`, `path`))",
+     "columns": {
+      "assistant_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "path": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "content": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "memory_consolidation": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `memory_consolidation` (`conversation_id` TEXT NOT NULL, `consolidated_at` INTEGER NOT NULL, PRIMARY KEY(`conversation_id`), FOREIGN KEY(`conversation_id`) REFERENCES `ConversationEntity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "conversation_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "consolidated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "GenMediaEntity": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `GenMediaEntity` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `path` TEXT NOT NULL, `model_id` TEXT NOT NULL, `prompt` TEXT NOT NULL, `create_at` INTEGER NOT NULL, `type` TEXT NOT NULL DEFAULT 'image_generation', `source_paths` TEXT)",
+     "columns": {
+      "id": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "path": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "model_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "prompt": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "create_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'image_generation'",
+       "primary_key": false
+      },
+      "source_paths": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": []
+    },
+    "message_node": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `message_node` (`id` TEXT NOT NULL, `conversation_id` TEXT NOT NULL, `node_index` INTEGER NOT NULL, `messages` TEXT NOT NULL, `select_index` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`conversation_id`) REFERENCES `ConversationEntity`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "conversation_id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "node_index": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "messages": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "select_index": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_message_node_conversation_id_node_index",
+       "unique": false,
+       "column_names": [
+        "conversation_id",
+        "node_index"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_message_node_conversation_id_node_index` ON `message_node` (`conversation_id`, `node_index`)"
+      }
+     ]
+    },
+    "managed_files": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `managed_files` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `folder` TEXT NOT NULL, `relative_path` TEXT NOT NULL, `display_name` TEXT NOT NULL, `mime_type` TEXT NOT NULL, `size_bytes` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+     "columns": {
+      "id": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "folder": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "relative_path": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "display_name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "mime_type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "size_bytes": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_managed_files_relative_path",
+       "unique": true,
+       "column_names": [
+        "relative_path"
+       ],
+       "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_managed_files_relative_path` ON `managed_files` (`relative_path`)"
+      },
+      {
+       "name": "index_managed_files_folder",
+       "unique": false,
+       "column_names": [
+        "folder"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_managed_files_folder` ON `managed_files` (`folder`)"
+      }
+     ]
+    },
+    "favorites": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `favorites` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `ref_key` TEXT NOT NULL, `ref_json` TEXT NOT NULL, `snapshot_json` TEXT NOT NULL, `meta_json` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "ref_key": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "ref_json": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "snapshot_json": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "meta_json": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      }
+     },
+     "indices": [
+      {
+       "name": "index_favorites_ref_key",
+       "unique": true,
+       "column_names": [
+        "ref_key"
+       ],
+       "create_sql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_favorites_ref_key` ON `favorites` (`ref_key`)"
+      },
+      {
+       "name": "index_favorites_type",
+       "unique": false,
+       "column_names": [
+        "type"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_favorites_type` ON `favorites` (`type`)"
+      },
+      {
+       "name": "index_favorites_created_at",
+       "unique": false,
+       "column_names": [
+        "created_at"
+       ],
+       "create_sql": "CREATE INDEX IF NOT EXISTS `index_favorites_created_at` ON `favorites` (`created_at`)"
+      }
+     ]
+    },
+    "workspaces": {
+     "create_sql": "CREATE TABLE IF NOT EXISTS `workspaces` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `root` TEXT NOT NULL, `shell_status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `last_access_at` INTEGER, `tool_approvals` TEXT NOT NULL DEFAULT '{}', `shell_compatibility_mode` INTEGER NOT NULL DEFAULT 0, `type` TEXT NOT NULL DEFAULT 'LOCAL', `ssh_config` TEXT, `storage_mounts` TEXT NOT NULL DEFAULT '[]', PRIMARY KEY(`id`))",
+     "columns": {
+      "id": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": true
+      },
+      "name": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "root": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "shell_status": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "created_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "updated_at": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": null,
+       "primary_key": false
+      },
+      "last_access_at": {
+       "type": "INTEGER",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "tool_approvals": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'{}'",
+       "primary_key": false
+      },
+      "shell_compatibility_mode": {
+       "type": "INTEGER",
+       "not_null": true,
+       "default": "0",
+       "primary_key": false
+      },
+      "type": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'LOCAL'",
+       "primary_key": false
+      },
+      "ssh_config": {
+       "type": "TEXT",
+       "not_null": false,
+       "default": null,
+       "primary_key": false
+      },
+      "storage_mounts": {
+       "type": "TEXT",
+       "not_null": true,
+       "default": "'[]'",
        "primary_key": false
       }
      },

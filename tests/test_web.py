@@ -43,10 +43,10 @@ class WebTest(unittest.TestCase):
         self.assertEqual(data["targets"], sorted(data["targets"], reverse=True))
         versions = data["xapp_versions"]
         self.assertEqual(versions["deepseek"]["versions"], ["Markdown"])
-        self.assertEqual(versions["chatbox"]["versions"][0], "1.24.3")
-        self.assertEqual(versions["cherry"]["versions"][0], "2.2.0")
+        self.assertEqual(versions["chatbox"]["versions"][0], "1.24.4")
+        self.assertEqual(versions["cherry"]["versions"][0], "2.2.6")
         self.assertEqual(versions["operit"]["versions"][0], "1.12.2")
-        self.assertEqual(versions["kelivo"]["versions"][0], "1.3.5")
+        self.assertEqual(versions["kelivo"]["versions"][0], "1.3.8")
         # RikkaHub / agent 用应用版本号显示，不再暴露 v32 这种内部命名。
         self.assertEqual(data["target_labels"]["32"], "3.2.0")
         self.assertEqual(data["agent_target_labels"]["31"], "2.5.1-agent.1")
@@ -200,7 +200,7 @@ class WebTest(unittest.TestCase):
         self.assertNotIn('class="app-card" data-app="agent"', html)
         self.assertIn("支持 DeepSeek / Chatbox / Operit / RikkaHub", html)
         self.assertLess(html.index('data-app="deepseek"'), html.index('data-app="chatbox"'))
-        self.assertIn("RikkaHub 0.9.4–3.2.0", html)
+        self.assertIn("RikkaHub 0.9.4–3.3.4", html)
         self.assertIn("RikkaHub agent 2.4.5–2.5.1", html)
         self.assertNotIn("agent v30", html)
 
