@@ -6,7 +6,7 @@
 [![Offline](https://img.shields.io/badge/100%25-offline-16a34a.svg)](#转换会不会把聊天记录上传到网上)
 
 开源、离线、跨平台的 AI 聊天记录备份转换器。一边把 RikkaHub 的备份在数据库版本
-8–34 之间升/降级（解决新版备份导不进旧版 App 的「数据库版本过高」报错），一边在
+8–35 之间升/降级（解决新版备份导不进旧版 App 的「数据库版本过高」报错），一边在
 RikkaHub、Chatbox、Cherry Studio、Kelivo、Operit、DeepSeek 六个应用之间搬运聊天记录。
 Windows 和 Android 都能跑，所有处理都在本机完成，备份不会上传到任何服务器。
 
@@ -22,7 +22,7 @@ Windows 和 Android 都能跑，所有处理都在本机完成，备份不会上
 选备份 ZIP → 选目标应用/版本 → 转换 → 按提示导入目标 App。原备份只读，结果另存新文件。
 
 > MemoryDepot is an open-source, offline converter for AI chat backups. It converts
-> RikkaHub backup databases between schema versions 8–34 (upgrade or downgrade, so a
+> RikkaHub backup databases between schema versions 8–35 (upgrade or downgrade, so a
 > backup made by a newer app can still be restored into an older one), and moves chat
 > history between RikkaHub, Chatbox, Cherry Studio, Kelivo, Operit and DeepSeek.
 > It runs on Windows and Android; everything is processed locally, nothing is uploaded.
@@ -36,7 +36,7 @@ Windows 和 Android 都能跑，所有处理都在本机完成，备份不会上
 - RikkaHub 降级：新版 App 导出的备份，导入旧版（1.x / 2.x）时提示数据库版本过高，
   先转成对应版本再导入。
 - RikkaHub 升级：旧备份转成新版本数据库，绕开迁移链报错。
-- rikkahub-agent：把 upstream 备份转成 agent 分支能导入的包（agent DB v24–31）。
+- rikkahub-agent：把 upstream 备份转成 agent 分支能导入的包（agent DB30 / DB31）。
 - 跨应用搬家：Chatbox 导出 → RikkaHub、RikkaHub → Cherry Studio、Cherry Studio →
   Kelivo 等六种应用之间的组合都支持，共 36 种方向。
 - DeepSeek：官方导出的历史备份 ZIP 转成通用格式；反过来把其它应用的记录导出成
@@ -88,7 +88,7 @@ Windows 免安装 exe、Android APK（arm64-v8a / x86_64），另外还有 Pytho
 ## 关键词
 
 RikkaHub 备份转换、RikkaHub 备份降级、RikkaHub 数据库版本过高、RikkaHub 导入失败、
-RikkaHub 3.3.4 备份、RikkaHub 换手机迁移、Chatbox 备份导入导出、Cherry Studio 备份迁移、
+RikkaHub 3.4.0 备份、RikkaHub 换手机迁移、Chatbox 备份导入导出、Cherry Studio 备份迁移、
 Kelivo 导入、Operit 备份恢复、DeepSeek 聊天记录导出、DeepSeek 转 Markdown、
 AI 聊天记录迁移、聊天记录跨应用转换、聊天记录恢复、SQLite 数据库降级、Room 迁移、
 本地离线转换、无需上传、开源、Windows、Android、APK、
@@ -101,8 +101,8 @@ sqlite schema migration, offline, privacy, open source。
 ## 支持的格式与方向
 
 多平台 AI 聊天备份转换：在 DeepSeek、RikkaHub、Chatbox、Cherry Studio、Kelivo、Operit
-之间搬运聊天记录。RikkaHub 部分支持原生（upstream）备份数据库版本 8–34 双向转换，
-也支持把 upstream 备份转换成 **rikkahub-agent** 可导入的包（agent DB v24–31）。
+之间搬运聊天记录。RikkaHub 部分支持原生（upstream）备份数据库版本 8–35 双向转换，
+也支持把 upstream 备份转换成 **rikkahub-agent** 可导入的包（agent DB30 / DB31）。
 
 工具会自动识别来源、重建目标应用的备份，并把能映射的供应商配置一起带过去。
 Chatbox 和 Kelivo 共用 Chatbox V2 备份格式（Kelivo 用自带的「从 Chatbox 导入」）；
@@ -114,8 +114,8 @@ DeepSeek 本身只能导出、没有历史导入入口，所以**目标是 Markd
 生成后直接在 DeepSeek 对话框上传或粘贴，不再生成无法导入的 ZIP。
 0.x 与橘瓣等其它格式暂不支持。
 
-当前公开版本为 **0.0.1**（versionCode 4，2026-12-04 更新到 RikkaHub 3.3.4 / DB34、
-Chatbox 1.24.4、Cherry Studio 2.2.6、Kelivo 1.3.8）；
+当前公开版本为 **0.0.1**（versionCode 4，2026-12-18 更新到 RikkaHub 3.4.0 / DB35、
+Chatbox 1.25.0、Cherry Studio 2.2.8、Kelivo 1.3.10）；
 3.x 是内部迭代版本号，开源发布时已归零。
 本工具 v3.19 起改名为 **枫桥 / MemoryDepot**，Android 包名也从
 `com.rikka.backupconverter` 换成 `com.memorydepot.converter`。换包名等于换了一个
@@ -142,8 +142,8 @@ python -m memorydepot inspect backup.zip
 # 降级到 1.x（数据库版本 8，约 App 1.0.0）
 python -m memorydepot convert backup.zip --to 8
 
-# 升级到当前版本（数据库版本 34，对应 RikkaHub 3.3.x）
-python -m memorydepot convert backup.zip --to 34
+# 升级到当前版本（数据库版本 35，对应 RikkaHub 3.4.0）
+python -m memorydepot convert backup.zip --to 35
 
 # 指定输出；--dry-run 只算不写
 python -m memorydepot convert backup.zip --to 16 -o out.zip --dry-run
@@ -181,9 +181,9 @@ python -m memorydepot serve --port 8765 --open
 | 目标应用 | 支持版本 | 格式 |
 | --- | --- | --- |
 | DeepSeek | Markdown | 对话记录 `.md`（上传/粘贴到 DeepSeek 对话） |
-| Chatbox | 1.24.4 / 1.24.3 / 1.24.2 | Chatbox V2 ZIP（1.23.5 只有桌面版，没有 Android 包） |
-| Cherry Studio | 2.2.6 / 2.2.5 / 2.2.3 | 备份格式 7（`Data/cherrystudio.sqlite`） |
-| Kelivo | 1.3.8 / 1.3.7 / 1.3.6 | Chatbox V2 ZIP（走 Kelivo「从 Chatbox 导入」） |
+| Chatbox | 1.25.0 / 1.24.4 / 1.24.3 | Chatbox V2 ZIP（1.23.5 只有桌面版；1.25.0 导出默认 V3） |
+| Cherry Studio | 2.2.8 / 2.2.7 / 2.2.6 | 备份格式 7（`Data/cherrystudio.sqlite`） |
+| Kelivo | 1.3.10 / 1.3.9 / 1.3.8 | Chatbox V2 ZIP（走 Kelivo「从 Chatbox 导入」） |
 | Operit | 1.12.2 / 1.12.1 / 1.12.0 | Operit 数据库备份 ZIP（启动时自动迁移） |
 
 格式相同时导出的内容一致；版本号用于 Cherry 备份元数据和报告文字。DeepSeek 目标固定为 Markdown 对话记录。
@@ -243,19 +243,25 @@ MemoryDepot.exe --guitest 结果.json
 - **upstream → agent 实测（2026-11-05，详见 `_analysis/agent目标实测.md`）**：
   用官方 agent v2.5.1-agent.1（x86_64 APK）打开转换后的 DB31，
   97 会话全部显示、消息正文完整渲染、无 Room/迁移报错。
+- **2026-12-18 全量矩阵与客户端实测（`_analysis/full_matrix_1218.json`）**：
+  DB8–35 源×目标 784/784 通过；六应用（含 agent 来源）× 25 个目标 175/175 通过。
+  真实客户端：Chatbox 1.25.0 导入 2 会话 / 8 消息（Skipped 0）；Kelivo 1.3.10 导入
+  Providers 0 / Assistants 2 / Conversations 2 / Messages 8；Cherry Studio 2.2.8 恢复后
+  2 个 topic、消息与思考内容齐全；RikkaHub 3.4.0（arm64）打开 DB35 备份（user_version=35、
+  integrity ok、会话列表显示「第二段 标题」）。
 
 ## 支持矩阵
 
 | 源版本 | 目标版本 | 状态 |
 | --- | --- | --- |
-| 8..34 | 8..34 | 双向转换，合成样本 + 真实备份全量扫描通过 |
-| 任意 upstream | agent v24..31 | 支持（`--profile agent`），模拟器实测 |
-| DeepSeek 历史备份（export_format_version 3） | RikkaHub 8..34 | 聊天记录、思考导入；备份不含供应商/API Key |
-| Chatbox 备份（V1 JSON / V2 / V3 ZIP） | RikkaHub 8..34 | 聊天记录导入；OpenAI 兼容供应商尽力映射 |
-| Cherry Studio 2.x 备份（Data/cherrystudio.sqlite） | RikkaHub 8..34 | 聊天记录、助手、供应商映射 |
-| Cherry Studio 旧备份（data.json） | RikkaHub 8..34 | 聊天记录、助手、供应商映射 |
-| Kelivo 备份（ZIP + kelivo.db） | RikkaHub 8..34 | 聊天记录、助手、供应商尽力映射 |
-| Operit 数据库备份（ZIP / app_database） | RikkaHub 8..34 | 聊天记录导入；备份不含供应商配置 |
+| 8..35 | 8..35 | 双向转换，合成样本 + 真实备份全量扫描通过 |
+| 任意 upstream | agent DB30 / DB31 | 支持（`--profile agent`），模拟器实测 |
+| DeepSeek 历史备份（export_format_version 3） | RikkaHub 8..35 | 聊天记录、思考导入；备份不含供应商/API Key |
+| Chatbox 备份（V1 JSON / V2 / V3 ZIP） | RikkaHub 8..35 | 聊天记录导入；OpenAI 兼容供应商尽力映射 |
+| Cherry Studio 2.x 备份（Data/cherrystudio.sqlite） | RikkaHub 8..35 | 聊天记录、助手、供应商映射 |
+| Cherry Studio 旧备份（data.json） | RikkaHub 8..35 | 聊天记录、助手、供应商映射 |
+| Kelivo 备份（ZIP + kelivo.db） | RikkaHub 8..35 | 聊天记录、助手、供应商尽力映射 |
+| Operit 数据库备份（ZIP / app_database） | RikkaHub 8..35 | 聊天记录导入；备份不含供应商配置 |
 | 任意来源 | Chatbox / Kelivo | 导出 Chatbox V2 ZIP（含供应商设置）；Kelivo 用「从 Chatbox 导入」 |
 | 任意来源 | Operit | 导出 Operit 数据库备份 ZIP（v2 库 + Room 迁移到当前版本） |
 | 任意来源 | Cherry Studio 2.x | 导出 `Data/cherrystudio.sqlite` 备份 ZIP（格式版本 7，含供应商） |
@@ -273,12 +279,12 @@ agent 版本对照：2.4.5-agent.2 / 2.4.10-agent.0 / 2.4.16-agent.0 → DB30；
 
 App 版本与数据库版本对照由 `_scripts/fill_app_versions.py` 自动生成：
 GitHub API 列 tag + jsDelivr 抓每个 tag 的 `AppDatabase.kt`。188 个稳定 tag 里
-有 130 个落在支持的 DB8–34 内，覆盖 16 个数据库版本（`data/app_versions.json`）。
+有 138 个落在支持的 DB8–35 内，覆盖 18 个数据库版本（`data/app_versions.json`）。
 例如 0.9.4–1.2.0 都是 DB8，2.4.0–2.5.0 都是 DB24，2.5.1–2.5.6 都是 DB25。
 早期 0.0.x–0.9.3 对应 DB1–7，不在支持范围。
 
-少数数据库版本没有对应的稳定版 tag（13–15、21–22、26–29）：上游根本没有
-1.9、2.6–2.9 这些正式发布版，它们是开发过程中出现过的中间 schema，所以没有
+少数数据库版本没有对应的稳定版 tag（13–15、21–22、26–29、33）：上游根本没有
+1.9、2.6–2.9 这些正式发布版，33 是 32 到 34 之间的开发中间 schema，所以没有
 App 版本名可以标。默认下拉会把这些**没有正式版号的版本隐藏**，只列出有名字的
 版本；需要时勾选「显示中间版本」，它们会以「未发布正式版」标注出现，仍然可以
 作为目标使用。
@@ -361,7 +367,7 @@ arm64 真机未实测（APK 内已带 arm64 运行时）。
 v0.0.1（versionName 0.0.1，versionCode 4，2026-11-21）：
 - **枫桥 / MemoryDepot** 改名后的首个公开版本，包名 `com.memorydepot.converter`。
 - 六应用互转（DeepSeek / RikkaHub / Chatbox / Cherry Studio / Kelivo / Operit），
-  RikkaHub 支持 DB8–34 双向与 agent 目标。
+  RikkaHub 支持 DB8–35 双向与 agent 目标。
 - 界面中英双语并跟随系统语言：页面、转换报告、错误提示、通知与 Toast；
   页面右上角可手动切换，非中文系统统一用英文。
 - 应用名随系统语言切换：中文显示「枫桥 AI聊天迁移」/ 桌面「枫桥」，
@@ -559,7 +565,7 @@ WebView 兼容性注意（安卓 Chrome 83 内核）：
 
 ## 转换原理
 
-- `data/catalog.json`：1..34 每个版本的建表 SQL、列信息和 identity hash。
+- `data/catalog.json`：1..35 每个版本的建表 SQL、列信息和 identity hash。
 - `memorydepot/transforms/`：双向迁移图，处理改过数据形状的步骤：
   - `11↔12`：`ConversationEntity.nodes` 大字段 ↔ `message_node` 表。
   - `15↔16`：TOOL 角色节点合并/拆回，ToolCall/ToolResult ↔ Tool。
@@ -569,17 +575,18 @@ WebView 兼容性注意（安卓 Chrome 83 内核）：
   - DB ≤13 的 type 是完整类名（`me.rerere.ai.ui.UIMessagePart.Text`），DB ≥14 是短名（`text`）。
   - Video/Audio 在 DB ≤11 转成 Document，保留链接。
   - Tool 在 DB ≤15 拆成 ToolCall + ToolResult/TOOL 节点。
-  - ServerTool 在 DB <32 转成 Tool（或更旧的 ToolCall）。
-  - `answered` 审批状态在 DB <24 转成 approved。
+  - ServerTool 在 DB <25 转成 Tool（DB <16 时转成 ToolCall）。
+  - `answered` 审批状态在 DB <18 转成 approved。
+  - notice part 在 DB <32 时降级为文本；`request` 等新字段只对支持的版本保留。
 - `memorydepot/schema.py`：把表结构对齐到目标版本（整体重建有差异的表）。
 - `memorydepot/fork.py`：fork 目标（agent）。先按等价的 upstream 版本转换，再对齐到
   agent 的 schema（补 `chat_model_id` 等 fork 列、建 `scheduled_jobs`/`workflows` 等
   fork 表），最后写入 agent 的 user_version + identity hash。
 - 纯加列/加表（例如 24→27、31→32）由 schema 对齐处理，不需要专门代码。
-- **settings 多态枚举按目标版本过滤**：provider（3.1.1 新增 chatgpt/grok）、搜索引擎
-  （serper/doubao/deepseek 等逐版本新增）、TTS/ASR、媒体生成。旧版遇到不认识的
-  sealed 子类型会直接反序列化失败，必须按版本白名单裁掉；`reasoningLevel max`
-  在 DB<25 降为 xhigh、DB<20 降为 auto，`answered` 审批状态在 DB<20 降为 approved。
+- **settings 多态枚举按目标版本过滤**：provider（3.1.0 / DB31 新增 chatgpt/grok）、搜索引擎
+  （tinyfish、custom_js、serper、doubao、deepseek、kimi 等逐版本新增）、TTS/ASR、媒体生成。
+  旧版遇到不认识的 sealed 子类型会直接反序列化失败，必须按版本白名单裁掉；`reasoningLevel max`
+  在 DB<25 降为 xhigh（DB<18 再降为 auto），`answered` 审批状态在 DB<18 降为 approved。
 - **转换后自检**：逐会话校验消息角色、part 类型是否符合目标版本，检查消息引用的
   附件是否都在备份包里；异常写进报告而不是静默通过。
 - **搜索索引（FTS）**：转换输出一律移除搜索索引。RikkaHub 导入前会对数据库做
@@ -599,11 +606,13 @@ WebView 兼容性注意（安卓 Chrome 83 内核）：
 上游每次加 schema 版本后：
 
 ```bash
-python tools/gen_catalog.py --max-version 34
+python tools/gen_catalog.py --max-version 35
 python -m unittest discover -s tests -v
 ```
 
 脚本会缓存原始 schema JSON 到 `data/schemas/`（已在 `.gitignore` 中）。生成物只有版本元数据，不包含上游 Kotlin 代码。
+生成后记得把 `data/catalog.json` 同步复制到 `android/app/src/main/python/data/catalog.json`。
+`gen_catalog.py` 默认最高版本 35，并且不会静默写出比现有 catalog 更少/更旧的版本（个别版本下载失败会直接报错退出；确有需要可加 `--force-shrink` / `--allow-missing`）。
 
 ## 用真实备份验证
 

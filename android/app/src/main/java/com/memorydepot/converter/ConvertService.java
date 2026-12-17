@@ -26,11 +26,18 @@ public class ConvertService extends Service {
     private static final int NOTIFICATION_ID = 42;
 
     private static volatile ConvertService instance;
+    private static volatile boolean pendingFinish;
+    private static volatile boolean pendingOk;
+    private static volatile String pendingText;
 
     private NotificationManager manager;
     private boolean foregroundStarted;
 
     public static void start(Context context) {
+        // 新一轮转换开始时作废上一次遗留的 pendingFinish，避免 onCreate
+        // 把过期结果当成刚完成的转换立刻 stopSelf。
+        pendingFinish = false;
+        pendingText = null;
         Intent intent = new Intent(context, ConvertService.class).setAction(ACTION_START);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(intent);
@@ -50,6 +57,11 @@ public class ConvertService extends Service {
         ConvertService service = instance;
         if (service != null) {
             service.showFinished(ok, text);
+        } else {
+            // 转换可能在系统完成 onCreate 之前就结束：先记下，等服务建好后再收尾。
+            pendingOk = ok;
+            pendingText = text;
+            pendingFinish = true;
         }
     }
 
@@ -67,6 +79,13 @@ public class ConvertService extends Service {
         }
         startForegroundCompat(build(t("正在准备转换…", "Preparing conversion…"), -1, true));
         foregroundStarted = true;
+        if (pendingFinish) {
+            boolean ok = pendingOk;
+            String text = pendingText;
+            pendingFinish = false;
+            pendingText = null;
+            showFinished(ok, text);
+        }
     }
 
     @Override

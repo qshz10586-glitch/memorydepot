@@ -46,30 +46,41 @@ V1_DISPLAY_KEYS = {
 # 1.0.0 ProviderSetting 只有这三种 sealed 子类型；其它类型旧版反序列化会直接崩。
 V1_PROVIDER_TYPES = {"openai", "google", "claude"}
 
-# ProviderSetting 的 sealed 子类型按版本（上游源码逐 tag 核对）：
-# 3.1.1 新增 chatgpt/grok；更早版本只有 openai/google/claude。
-PROVIDER_TYPES_V32 = V1_PROVIDER_TYPES | {"chatgpt", "grok"}
+# ProviderSetting 的 sealed 子类型按版本（上游 ProviderSetting.kt 逐 tag 核对）：
+# 3.1.0（DB31）新增 chatgpt/grok；更早版本只有 openai/google/claude。
+PROVIDER_TYPES_V31 = V1_PROVIDER_TYPES | {"chatgpt", "grok"}
 
-# 搜索引擎 sealed 类型按版本（SearchService.kt）。
+# 搜索引擎 sealed 类型按版本（上游 SearchService.kt 逐 tag 核对）：
+# 2.1.0(DB17) grok；2.2.0(DB18) tinyfish；2.3.0(DB23) custom_js；
+# 2.4.0/2.4.16(DB24) serper、custom、doubao、global；3.0.0(DB30) deepseek；
+# 3.4.0(DB35) kimi。2.0.x 及更早为基础 14 种。
 SEARCH_TYPES_V20 = {
     "bing_local", "bocha", "brave", "exa", "firecrawl", "jina", "linkup",
     "metaso", "ollama", "perplexity", "rikkahub", "searxng", "tavily", "zhipu",
 }
 SEARCH_TYPES_V217 = SEARCH_TYPES_V20 | {"grok"}
-SEARCH_TYPES_V226 = SEARCH_TYPES_V217 | {"custom_js"}
-SEARCH_TYPES_V241 = SEARCH_TYPES_V226 | {"serper"}
-SEARCH_TYPES_V256 = SEARCH_TYPES_V241 | {"custom", "doubao", "global"}
-SEARCH_TYPES_V300 = SEARCH_TYPES_V256 | {"deepseek"}
+SEARCH_TYPES_V218 = SEARCH_TYPES_V217 | {"tinyfish"}
+SEARCH_TYPES_V223 = SEARCH_TYPES_V218 | {"custom_js"}
+SEARCH_TYPES_V224 = SEARCH_TYPES_V223 | {"serper", "custom", "doubao", "global"}
+SEARCH_TYPES_V300 = SEARCH_TYPES_V224 | {"deepseek"}
+SEARCH_TYPES_V304 = SEARCH_TYPES_V300 | {"kimi"}
 
-# TTS / ASR 的 sealed 类型（TTSProviderSetting.kt / ASRProviderSetting.kt）。
-TTS_TYPES_V226 = {"gemini", "groq", "mimo", "minimax", "openai", "qwen", "system", "xai"}
-TTS_TYPES_V241 = TTS_TYPES_V226 | {"elevenlabs", "fish-audio", "step"}
-TTS_TYPES_V256 = TTS_TYPES_V241 | {"volcengine"}
-ASR_TYPES_V226 = {"dashscope", "openai_realtime", "volcengine"}
-ASR_TYPES_V241 = ASR_TYPES_V226 | {"mimo", "step"}
+# TTS / ASR 的 sealed 类型（TTSProviderSetting.kt / ASRProviderSetting.kt 逐 tag 核对）：
+# TTS：2.0.x(DB16) 6 种；2.1.5+ 加 mimo/xai；2.4.x(DB24) 加 elevenlabs/fish-audio/step；
+#      2.5.6(DB25) 加 volcengine；3.3.0(DB34) 加 deepseek。
+# ASR：2.2.0(DB18) 起 3 种；2.4.0(DB24) 加 mimo/step；3.3.0(DB34) 加 deepseek。
+TTS_TYPES_V16 = {"gemini", "groq", "minimax", "openai", "qwen", "system"}
+TTS_TYPES_V217 = TTS_TYPES_V16 | {"mimo", "xai"}
+TTS_TYPES_V224 = TTS_TYPES_V217 | {"elevenlabs", "fish-audio", "step"}
+TTS_TYPES_V256 = TTS_TYPES_V224 | {"volcengine"}
+TTS_TYPES_V304 = TTS_TYPES_V256 | {"deepseek"}
+ASR_TYPES_V218 = {"dashscope", "openai_realtime", "volcengine"}
+ASR_TYPES_V224 = ASR_TYPES_V218 | {"mimo", "step"}
+ASR_TYPES_V304 = ASR_TYPES_V224 | {"deepseek"}
 
-# mediaGenerationProviders 3.0/3.1.1 相同。
+# mediaGenerationProviders：3.0.0(DB30) 5 种；3.3.2(DB34) 加 apimart。
 MEDIAGEN_TYPES_V300 = {"aliyun", "minimax", "openai", "openrouter", "volcengine"}
+MEDIAGEN_TYPES_V304 = MEDIAGEN_TYPES_V300 | {"apimart"}
 
 # rikkahub-agent 的 sealed 类型（从其源码逐 tag 核对）。
 AGENT_PROVIDER_TYPES = {
@@ -119,19 +130,27 @@ def agent_types_for(fork_version: int) -> dict:
 _SEARCH_TABLE = [
     (0, SEARCH_TYPES_V20),
     (17, SEARCH_TYPES_V217),
-    (20, SEARCH_TYPES_V226),
-    (24, SEARCH_TYPES_V241),
-    (25, SEARCH_TYPES_V256),
+    (18, SEARCH_TYPES_V218),
+    (23, SEARCH_TYPES_V223),
+    (24, SEARCH_TYPES_V224),
     (30, SEARCH_TYPES_V300),
+    (35, SEARCH_TYPES_V304),
 ]
 _TTS_TABLE = [
-    (0, TTS_TYPES_V226),
-    (24, TTS_TYPES_V241),
+    (0, TTS_TYPES_V16),
+    (17, TTS_TYPES_V217),
+    (24, TTS_TYPES_V224),
     (25, TTS_TYPES_V256),
+    (34, TTS_TYPES_V304),
 ]
 _ASR_TABLE = [
-    (0, ASR_TYPES_V226),
-    (24, ASR_TYPES_V241),
+    (0, ASR_TYPES_V218),
+    (24, ASR_TYPES_V224),
+    (34, ASR_TYPES_V304),
+]
+_MEDIAGEN_TABLE = [
+    (30, MEDIAGEN_TYPES_V300),
+    (34, MEDIAGEN_TYPES_V304),
 ]
 
 
@@ -162,14 +181,17 @@ def _filter_polymorphic(settings, key, known, label, target_version, report) -> 
     settings[key] = kept
 
 # ReasoningLevel 枚举的版本边界（从上游源码逐 tag 核对）：
-# - 字段本身 2.2.6 才进 Assistant；'max' 值 2.4.16 新增（2.2.6..2.4.15 不认识会崩）。
-REASONING_FIELD_MIN = 20   # DB20 = 2.2.6
-REASONING_MAX_MIN = 25     # DB25 = 2.4.16（2.4.x 系列为 DB24，2.5.x 起为 DB25）
+# - 字段与 'xhigh' 值在 2.2.0（DB18）起确定存在（2.1.12 已有但同 DB17 的 2.1.0 没有）；
+# - 'max' 值 2.4.9 新增，但 2.4.0–2.4.8 同为 DB24 且不认识；不能按 DB 区分，
+#   因此保守地到 DB25 才放行 'max'（DB24 目标降为 xhigh）。
+REASONING_FIELD_MIN = 18   # DB18 = 2.2.0
+REASONING_MAX_MIN = 25     # DB25 = 2.5.1+（DB24 内 2.4.9 才支持 max，保守取 25）
 V1_REASONING = {"off", "auto", "low", "medium", "high"}
 V226_REASONING = V1_REASONING | {"xhigh"}
 
-# ToolApprovalState 'answered' 2.2.6 新增（1.8.2/2.0.0 不认识会崩）。
-ANSWERED_MIN = 20  # DB20 = 2.2.6
+# ToolApprovalState 'answered' 2.1.5 出现；2.1.0–2.1.4 同为 DB17 且不认识，
+# 因此按 DB18（2.2.0）保守放行。与 message.ANSWERED_MIN 保持一致。
+ANSWERED_MIN = 18  # DB18 = 2.2.0
 
 
 def _clamp_reasoning(value, target_version: int, report, where: str):
@@ -181,7 +203,10 @@ def _clamp_reasoning(value, target_version: int, report, where: str):
     )
     if known is None or value in known:
         return value
-    replacement = "xhigh" if value == "max" else "auto"
+    if value == "max" and target_version >= REASONING_FIELD_MIN:
+        replacement = "xhigh"
+    else:
+        replacement = "auto"
     report.notes.append(
         f"目标是 DB{target_version}：{where} 的 reasoningLevel '{value}' 降为 '{replacement}'"
     )
@@ -282,7 +307,7 @@ def sanitize(
     # types 是 fork 目标传进来的覆盖集合（例如 agent 支持 aicore/codex 等）。
     override = types or {}
     provider_known = override.get("provider") or (
-        PROVIDER_TYPES_V32 if target_version >= 32 else V1_PROVIDER_TYPES
+        PROVIDER_TYPES_V31 if target_version >= 31 else V1_PROVIDER_TYPES
     )
     _filter_polymorphic(
         settings, "providers", provider_known, "provider 类型", target_version, report
@@ -306,7 +331,7 @@ def sanitize(
     if target_version >= 30:
         _filter_polymorphic(
             settings, "mediaGenerationProviders",
-            override.get("mediagen") or MEDIAGEN_TYPES_V300,
+            override.get("mediagen") or _types_for(target_version, _MEDIAGEN_TABLE),
             "媒体生成类型", target_version, report,
         )
 

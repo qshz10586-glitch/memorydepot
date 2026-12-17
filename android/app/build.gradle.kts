@@ -72,6 +72,11 @@ chaquopy {
     defaultConfig {
         // 与本机打包用的 Python 版本一致，避免 pyc 编译版本不匹配。
         version = "3.14"
-        buildPython("C:/Python314/python.exe")
+        // 用环境变量 MD_BUILD_PYTHON 或 -PmdBuildPython=... 指定 Python 路径；
+        // 默认走 PATH 里的 python，方便换机器/CI 构建。
+        val buildPythonPath = System.getenv("MD_BUILD_PYTHON")?.takeIf { it.isNotBlank() }
+            ?: (findProperty("mdBuildPython") as String?)?.takeIf { it.isNotBlank() }
+            ?: "python"
+        buildPython(buildPythonPath)
     }
 }

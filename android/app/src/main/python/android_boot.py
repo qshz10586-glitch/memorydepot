@@ -86,6 +86,17 @@ def start(tmp_dir: str = "") -> int:
 
     port = _free_port()
     _server = make_server(port)
+    # Android 端的结果由 MainActivity 下载后另存到公共“下载/MemoryDepot”，
+    # 应用私有目录里的这份只当中转：下载完即删，冷启动时清掉上次残留。
+    _server.cleanup_after_download = True
+    try:
+        save_dir = Path(_server.save_dir)
+        if save_dir.is_dir():
+            for child in save_dir.iterdir():
+                if child.is_file():
+                    child.unlink(missing_ok=True)
+    except OSError:
+        pass
     thread = threading.Thread(target=_server.serve_forever, daemon=True)
     thread.start()
     print(f"MemoryDepot 转换服务已启动：http://127.0.0.1:{port}/")

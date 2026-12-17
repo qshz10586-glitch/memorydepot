@@ -320,8 +320,43 @@ class ConvertTest(BaseTest):
                 self.assertEqual(info.identity_hash, self.catalog.get(target).identity_hash)
                 self.assertTrue(info.integrity_ok)
 
+    def test_all_targets_from_35(self):
+        source = self.build(35)
+        for target in range(8, 36):
+            with self.subTest(target=target):
+                out = self.tmp / f"all35-{target}.zip"
+                path, _ = convert_mod.convert(
+                    source, target, out, catalog=self.catalog, force=(target == 35)
+                )
+                db_path = self.open_db(path, f"unpack-all35-{target}")
+                info = db.read_info(db_path)
+                self.assertEqual(info.version, target)
+                self.assertEqual(info.identity_hash, self.catalog.get(target).identity_hash)
+                self.assertTrue(info.integrity_ok)
+
+    def test_35_roundtrip_to_8_and_back(self):
+        source = self.build(35)
+        out, _ = self.convert(source, 8)
+        db8 = self.open_db(out, "unpack-35-8")
+        self.assertEqual(db.read_info(db8).version, 8)
+        self.assertTrue(db.read_info(db8).integrity_ok)
+        back, _ = self.convert(out, 35)
+        db35 = self.open_db(back, "unpack-35-8-35")
+        info = db.read_info(db35)
+        self.assertEqual(info.version, 35)
+        self.assertEqual(info.identity_hash, self.catalog.get(35).identity_hash)
+        self.assertTrue(info.integrity_ok)
+        conn = db.connect(db35)
+        try:
+            columns = [row[1] for row in conn.execute("PRAGMA table_info(ConversationEntity)")]
+            preview = conn.execute("SELECT preview FROM ConversationEntity").fetchone()[0]
+        finally:
+            conn.close()
+        self.assertIn("preview", columns)
+        self.assertEqual(preview, "hello")
+
     def test_matrix_to_8(self):
-        for source_version in (32, 24, 20, 16, 15, 12, 11):
+        for source_version in (35, 34, 32, 24, 20, 16, 15, 12, 11):
             with self.subTest(source=source_version):
                 source = self.build(source_version)
                 out = self.tmp / f"matrix-{source_version}-to-8.zip"
@@ -547,7 +582,10 @@ class ConvertTest(BaseTest):
         with zipfile.ZipFile(out24) as zf:
             s24 = json.loads(zf.read("settings.json"))
         self.assertEqual([p["id"] for p in s24["providers"]], ["p1"])
-        self.assertEqual([x["type"] for x in s24["searchServices"]], ["tavily"])
+        # DB24 里的 2.4.16 已支持 doubao；deepseek 搜索 3.0.0(DB30) 才有，被删。
+        self.assertEqual(
+            [x["type"] for x in s24["searchServices"]], ["tavily", "doubao"]
+        )
         self.assertEqual([x["type"] for x in s24["ttsProviders"]], ["openai"])
         # 2.4.1 的 ASR 已支持 step，只有更新版本才有的才该删
         self.assertEqual(

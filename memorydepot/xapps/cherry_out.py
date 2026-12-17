@@ -26,10 +26,12 @@ SOURCE = "Cherry Studio"
 BACKUP_VERSION = 7
 APP_VERSION = "2.1.10"
 
+# Cherry Studio 2.x 的端点键是 EndpointType（providers.json / EndpointTypeSchema），
+# 不是 openai/anthropic/gemini 这种短名。
 _ENDPOINT_BY_KIND = {
-    "openai": "openai",
-    "claude": "anthropic",
-    "google": "gemini",
+    "openai": "openai-chat-completions",
+    "claude": "anthropic-messages",
+    "google": "google-generate-content",
 }
 _PROVIDER_BY_KIND = {
     "openai": "openai",
@@ -164,9 +166,9 @@ def _insert_providers(con: sqlite3.Connection, imported: ImportedResult) -> dict
             endpoint_configs = json.dumps(
                 {endpoint: {"baseUrl": provider.base_url}}, ensure_ascii=False)
         con.execute(
-            "UPDATE user_provider SET api_keys=?, endpoint_configs=?, is_enabled=1, "
-            "updated_at=? WHERE provider_id=?",
-            (json.dumps(keys_json), endpoint_configs, now, provider_id),
+            "UPDATE user_provider SET api_keys=?, endpoint_configs=?, "
+            "default_chat_endpoint=?, is_enabled=1, updated_at=? WHERE provider_id=?",
+            (json.dumps(keys_json), endpoint_configs, endpoint, now, provider_id),
         )
         for model in provider.models:
             model = (model or "").strip()

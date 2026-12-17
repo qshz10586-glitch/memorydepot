@@ -123,14 +123,58 @@ def _infer_source_version(conn: sqlite3.Connection, catalog: catalog_mod.Catalog
     if "ConversationEntity" not in source_cols:
         raise ConversionError("数据库里没有 ConversationEntity，无法识别")
 
+    # 某些表/列只在旧版本存在（MemoryEntity 在 28 被删、truncate_index 在 17 被删、
+    # workspaces.shell_enabled 在 23 被删等）。源里出现这些已删除的表/列时，
+    # 说明源版本早于删除它的版本，不能当成更高版本（否则会跳过 27→28 等数据迁移）。
+    earlier_tables: set[str] = set()
+    earlier_cols: set[tuple[str, str]] = set()
+    removed_tables_before: dict[int, set[str]] = {}
+    removed_cols_before: dict[int, set[tuple[str, str]]] = {}
+    # 这些表是迁移时新建并回填数据的（见 transforms/）。schema.align 只能建空表，
+    # 不能补回填：推断为这些表已存在的版本时，要求源库里真的有该表，
+    # 否则 28→29 / 30→31 的数据迁移会被整体跳过且无任何提示。
+    migrated_tables = {"message_node", "memory_file", "memory_consolidation",
+                       "translation_history", "usage_record"}
+    first_seen: dict[str, int] = {}
+    for version in sorted(catalog.versions):
+        version_obj = catalog.versions[version]
+        tables_now = set(version_obj.tables)
+        cols_now = {
+            (table_name, col)
+            for table_name, table in version_obj.tables.items()
+            for col in table.columns
+        }
+        removed_tables_before[version] = earlier_tables - tables_now
+        removed_cols_before[version] = earlier_cols - cols_now
+        for table_name in tables_now:
+            first_seen.setdefault(table_name, version)
+        earlier_tables |= tables_now
+        earlier_cols |= cols_now
+
     best: int | None = None
     known_columns: set[str] = set()
     for version in sorted(catalog.versions):
         version_obj = catalog.versions[version]
+        if source_cols.keys() & removed_tables_before[version]:
+            continue
         candidate_ok = True
+        for table_name, cols in source_cols.items():
+            for col in cols:
+                if (table_name, col) in removed_cols_before[version]:
+                    candidate_ok = False
+                    break
+            if not candidate_ok:
+                break
+        if not candidate_ok:
+            continue
         for table_name, table in version_obj.tables.items():
             if table_name not in source_cols:
-                continue  # catalog 的表源里没有：允许，align 会补建
+                # 该表是某版本迁移新建并回填的，而源里没有：真实版本一定更早，
+                # 不能跳到这个候选（否则迁移被跳过，数据静默丢失）。
+                if table_name in migrated_tables and first_seen.get(table_name) == version:
+                    candidate_ok = False
+                    break
+                continue  # 纯加表：允许，align 会补建空表
             if not set(table.columns) <= source_cols[table_name]:
                 candidate_ok = False
                 break
@@ -344,6 +388,29 @@ def _inspect_imported(path: str | Path, kind: str, imported, catalog) -> dict:
     }
 
 
+def _unknown_backup_error(path: Path) -> ConversionError:
+    """无法识别时的统一报错；裸 RikkaHub 数据库给出针对性提示。"""
+    try:
+        conn = db.connect(path)
+        try:
+            names = {row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+        finally:
+            conn.close()
+        if "ConversationEntity" in names:
+            return ConversionError(
+                "选择的是 RikkaHub 的数据库本体（缺少 settings.json）。"
+                "请在 RikkaHub 里先「导出备份」生成 ZIP，再转换那个 ZIP。"
+            )
+    except (sqlite3.Error, OSError):
+        pass
+    return ConversionError(
+        "无法识别这个备份文件。支持 RikkaHub ZIP、DeepSeek ZIP、"
+        "Chatbox JSON/ZIP、Cherry Studio ZIP/JSON、Kelivo ZIP、"
+        "Operit ZIP/数据库。"
+    )
+
+
 def inspect(path: str | Path, catalog: catalog_mod.Catalog | None = None) -> dict:
     catalog = catalog or catalog_mod.load()
     kind = xapps.detect(path)
@@ -351,11 +418,7 @@ def inspect(path: str | Path, catalog: catalog_mod.Catalog | None = None) -> dic
         kind, imported = xapps.load(path)
         return _inspect_imported(path, kind, imported, catalog)
     if kind == "unknown" and not zipfile.is_zipfile(path):
-        raise archive.BackupError(
-            "无法识别这个备份文件。支持 RikkaHub ZIP、DeepSeek ZIP、"
-            "Chatbox JSON/ZIP、Cherry Studio ZIP/JSON、Kelivo ZIP、"
-            "Operit ZIP/数据库。"
-        )
+        raise archive.BackupError(str(_unknown_backup_error(Path(path))))
     with tempfile.TemporaryDirectory(prefix="memorydepot-inspect-") as tmp:
         backup = archive.extract(path, tmp)
         info = _db_is_ok(backup.db_path)
@@ -511,8 +574,7 @@ def _convert_impl(
 
         if source_version == target_version and not force:
             raise UpgradeNotNeeded(
-                f"源版本与目标版本相同（{source_version}），无需转换；"
-                "如果只是想按目标格式重新规范化，加 --force。"
+                f"源版本与目标版本相同（{source_version}），无需转换。"
             )
 
         direction = (
@@ -607,6 +669,11 @@ def _convert_impl(
                         if drop_unknown_tables is None
                         else drop_unknown_tables
                     ),
+                )
+                # DB35 新增 ConversationEntity.preview：上游 Migration_34_35 会在加列后
+                # 回填会话摘要；这里同样在消息已整理为目标格式后回填。
+                message.backfill_previews(
+                    conn, conversation_ids, ctx.storage, target_version, report
                 )
                 db.stamp_version(conn, target_version, target.identity_hash)
                 tick(72, "写入版本信息")
@@ -708,11 +775,9 @@ def convert(
     kind = xapps.detect(path)
     if kind not in ("deepseek", "chatbox", "cherry", "kelivo", "operit"):
         if kind == "unknown" and not zipfile.is_zipfile(path):
-            raise ConversionError(
-                "无法识别这个备份文件。支持 RikkaHub ZIP、DeepSeek ZIP、"
-                "Chatbox JSON/ZIP、Cherry Studio ZIP/JSON、Kelivo ZIP、"
-                "Operit ZIP/数据库。"
-            )
+            # 文件选择器放开 .db/.sqlite 后，用户可能直接选了 RikkaHub 的数据库本体；
+            # 它没有 settings.json，不能整库转换，明确告知用 App 导出的备份 ZIP。
+            raise _unknown_backup_error(Path(path))
         return _convert_impl(
             path, target_version, output,
             dry_run=dry_run, force=force, keep_original=keep_original,

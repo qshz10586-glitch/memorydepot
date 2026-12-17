@@ -43,7 +43,7 @@ media_creation/             生成媒体（较新版本才有）
 
 `tools/gen_catalog.py` 把这些整理成 `data/catalog.json`。
 
-## 8..32 的迁移断点
+## 8..35 的迁移断点
 
 | 迁移 | 实际变化 | 反向处理 |
 | --- | --- | --- |
@@ -71,6 +71,9 @@ media_creation/             生成媒体（较新版本才有）
 | 29→30 | 新增 `translation_history` | 删表 |
 | 30→31 | 新增 `usage_record` 并从消息回填 | 删表 |
 | 31→32 | `workspaces` 加 `ssh_config`、`type` | 删列 |
+| 32→33 | `message_node` 索引从 `(conversation_id)` 换成 `(conversation_id, node_index)`（Migration_32_33） | 换回 `index_message_node_conversation_id` |
+| 33→34 | `workspaces` 加 `storage_mounts`（默认 `'[]'`） | 删列 |
+| 34→35 | `ConversationEntity` 加 `preview`（默认 `''`），并从最后消息回填摘要（Migration_34_35） | 删列 |
 
 ## 消息 part 的版本差异
 
@@ -82,8 +85,10 @@ media_creation/             生成媒体（较新版本才有）
 | DB 13 | 完整类名 | 同上 |
 | DB ≥14 | 短名 | 同上 |
 | DB ≥16（2.0.0） | 短名 | 增加 Tool |
-| DB 24（2.4.1） | 短名 | 增加 `answered` 审批状态 |
-| DB 32（3.1.1） | 短名 | 增加 ServerTool、ReasoningType、Tool 起止时间 |
+| DB 17（2.1.5） | 短名 | 增加 `answered` 审批状态（同 DB17 的 2.1.0 还没有，工具按 DB18 保守放行） |
+| DB 24（2.5.0） | 短名 | 增加 ReasoningType |
+| DB 25（2.5.1） | 短名 | 增加 ServerTool |
+| DB 32（3.2.0） | 短名 | 增加 notice、Tool 的 startedAt |
 
 转换时统一用短名处理，写回目标版本时再转成目标格式。
 

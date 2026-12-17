@@ -1,5 +1,5 @@
 {
-  "verified_on": "2026-12-04",
+  "verified_on": "2026-12-18",
   "note": "从各 tag 的 AppDatabase.kt 读取 version（GitHub API 列 tag + jsDelivr 抓取）；只列工具支持的 DB8 及以上；未列出的是抓取失败或非稳定 tag",
   "points": [
     {
@@ -549,6 +549,10 @@
     {
       "app_version": "3.3.4",
       "db_version": 34
+    },
+    {
+      "app_version": "3.4.0",
+      "db_version": 35
     }
   ]
 }

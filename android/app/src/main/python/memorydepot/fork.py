@@ -123,8 +123,9 @@ def convert_to_fork(
             f"{fork.min_version}..{fork.max_version}）"
         )
     if fork_version not in SUPPORTED_TARGETS:
+        supported = " / ".join(f"DB{v}" for v in SUPPORTED_TARGETS)
         raise convert_mod.ConversionError(
-            f"agent 目标目前只支持 DB{SUPPORTED_TARGETS}（对应 "
+            f"agent 目标目前只支持 {supported}（对应 "
             "2.4.5–2.4.16-agent / 2.5.1-agent）；"
             "更早的 agent 版本类型清单未核对，暂不写入。"
         )

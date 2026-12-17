@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from pathlib import PurePosixPath
 
@@ -49,6 +50,9 @@ PART_ALIASES = {
     "ServerTool": "server_tool",
     "UIMessagePart.ServerTool": "server_tool",
     "me.rerere.ai.ui.UIMessagePart.ServerTool": "server_tool",
+    "Notice": "notice",
+    "UIMessagePart.Notice": "notice",
+    "me.rerere.ai.ui.UIMessagePart.Notice": "notice",
 }
 
 SHORT_TO_FQN = {
@@ -63,7 +67,20 @@ SHORT_TO_FQN = {
     "tool_result": "me.rerere.ai.ui.UIMessagePart.ToolResult",
     "tool": "me.rerere.ai.ui.UIMessagePart.Tool",
     "server_tool": "me.rerere.ai.ui.UIMessagePart.ServerTool",
+    "notice": "me.rerere.ai.ui.UIMessagePart.Notice",
 }
+
+# 上游各特性的版本边界（逐 tag 核对 UIMessagePart.kt / Message.kt）：
+# - answered 审批状态：2.1.5 已出现（同为 DB17 的 2.1.0 还没有，取 DB18 保守值）；
+# - server_tool：2.5.1（DB25）起；
+# - reasoningType：2.5.0（DB24）起；
+# - Tool.startedAt、notice：3.2.0（DB32）起；
+# - Reasoning.finishedAt 自 1.x 就有，任何目标版本都保留。
+ANSWERED_MIN = 18
+SERVER_TOOL_MIN = 25
+REASONING_TYPE_MIN = 24
+STARTED_AT_MIN = 32
+NOTICE_MIN = 32
 
 
 def _text_part(text: str) -> dict:
@@ -160,8 +177,8 @@ def _finalize_part(part: dict, target_version: int) -> dict:
             part["metadata"] = metadata
         kind = "document"
 
-    # 旧版本没有 answered 这个审批状态。
-    if target_version < 24:
+    # 旧版本没有 answered 这个审批状态（2.1.5 起才有；2.1.0 等同为 DB17 的版本还不支持）。
+    if target_version < ANSWERED_MIN:
         approval = part.get("approvalState")
         if isinstance(approval, dict) and approval.get("type") == "answered":
             part["approvalState"] = {"type": "approved"}
@@ -169,10 +186,10 @@ def _finalize_part(part: dict, target_version: int) -> dict:
             part["approvalState"] = "approved"
 
     # 只在较新版本存在的字段，旧版本忽略；这里主动去掉，减少旧序列化器踩坑。
-    if target_version < 32:
-        part.pop("reasoningType", None)
+    if target_version < STARTED_AT_MIN:
         part.pop("startedAt", None)
-        part.pop("finishedAt", None)
+    if target_version < REASONING_TYPE_MIN:
+        part.pop("reasoningType", None)
 
     # 目标版本很旧时 type 用完整类名。
     if target_version <= 13 and kind in SHORT_TO_FQN:
@@ -271,7 +288,7 @@ def convert_message(message: dict, target_version: int) -> tuple[dict, list[dict
                 results.append(_finalize_part(result, target_version))
             continue
 
-        if kind == "server_tool" and target_version < 32:
+        if kind == "server_tool" and target_version < SERVER_TOOL_MIN:
             if target_version >= 16:
                 new_parts.append(_finalize_part(_server_tool_to_tool(part), target_version))
             else:
@@ -279,6 +296,16 @@ def convert_message(message: dict, target_version: int) -> tuple[dict, list[dict
                 new_parts.append(_finalize_part(call, target_version))
                 if result:
                     results.append(_finalize_part(result, target_version))
+            continue
+
+        if kind == "notice" and target_version < NOTICE_MIN:
+            # 旧版本不认识 notice：把标题和正文降级成普通文本，至少保留可见内容。
+            # 标题和正文都为空时整条 part 丢弃（空文本 part 会渲染成空气泡）。
+            title = str(part.get("title") or "").strip()
+            body = str(part.get("text") or "")
+            combined = "\n".join(item for item in (title, body) if item)
+            if combined:
+                new_parts.append(_finalize_part(_text_part(combined), target_version))
             continue
 
         if kind not in SHORT_TO_FQN and kind not in PART_ALIASES:
@@ -420,8 +447,10 @@ def allowed_part_types(target_version: int) -> set[str]:
         allowed |= {"video", "audio"}
     if target_version >= 16:
         allowed |= {"tool"}
-    if target_version >= 32:
+    if target_version >= SERVER_TOOL_MIN:
         allowed |= {"server_tool"}
+    if target_version >= NOTICE_MIN:
+        allowed |= {"notice"}
     return allowed
 
 
@@ -503,4 +532,76 @@ def rewrite_all(conn, conversation_id_list, storage: str, target_version: int, c
 # 供 transforms 复用
 tool_to_call = _tool_to_call
 tool_from_call = _tool_from_call
+
+
+# ---- DB35 会话列表摘要（preview 列）的回填 --------------------------------
+# 对齐上游 3.4.0 Migration_34_35 / conversationPreview：
+# 从最新节点往前看最多 8 个节点，取 selectIndex 选中的消息；只看 user/assistant
+# 且非上下文检查点；拼接 Text part，去掉常见 Markdown 标记并压成一行，最多 100 字。
+PREVIEW_MAX_LENGTH = 100
+PREVIEW_LOOKBACK = 8
+_PREVIEW_NOISE = re.compile(
+    r"```[\w-]*|`|\*\*|__|~~|^\s{0,3}#{1,6}\s+|^\s{0,3}>\s?|!?\[([^\]]*)]\([^)]*\)",
+    re.MULTILINE,
+)
+_PREVIEW_WS = re.compile(r"\s+")
+
+
+def _preview_line(text: str) -> str:
+    text = text[: PREVIEW_MAX_LENGTH * 20]
+    text = _PREVIEW_NOISE.sub(lambda m: m.group(1) or "", text)
+    return _PREVIEW_WS.sub(" ", text).strip()[:PREVIEW_MAX_LENGTH]
+
+
+def _message_text(message: dict) -> str:
+    parts = message.get("parts")
+    if not isinstance(parts, list):
+        return ""
+    texts = []
+    for part in parts:
+        if not isinstance(part, dict):
+            continue
+        kind = PART_ALIASES.get(part.get("type"), part.get("type"))
+        if kind == "text":
+            texts.append(str(part.get("text") or ""))
+    return "\n".join(texts)
+
+
+def compute_preview(nodes: list[dict]) -> str:
+    for node in reversed(nodes[-PREVIEW_LOOKBACK:]):
+        messages = node.get("messages") or []
+        index = int(node.get("selectIndex") or 0)
+        if not (0 <= index < len(messages)) or not isinstance(messages[index], dict):
+            continue
+        message = messages[index]
+        role = str(message.get("role") or "").lower()
+        if role not in ("user", "assistant"):
+            continue
+        if message.get("isContextCheckpoint") or message.get("contextCheckpoint"):
+            continue
+        line = _preview_line(_message_text(message))
+        if line:
+            return line
+    return ""
+
+
+def backfill_previews(conn, ids, storage: str, target_version: int, report) -> int:
+    """目标 DB35+ 时回填 ConversationEntity.preview，返回有摘要的会话数。"""
+    if target_version < 35:
+        return 0
+    if "preview" not in db.table_columns(conn, "ConversationEntity"):
+        return 0
+    filled = 0
+    for conversation_id in ids:
+        nodes = load_nodes(conn, conversation_id, storage)
+        preview = compute_preview(nodes)
+        conn.execute(
+            "UPDATE ConversationEntity SET preview=? WHERE id=?",
+            (preview, conversation_id),
+        )
+        if preview:
+            filled += 1
+    if filled:
+        report.notes.append(f"已为 {filled} 个会话回填 preview 会话摘要")
+    return filled
 

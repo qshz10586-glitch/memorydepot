@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from .. import archive
 from .model import (
     ImportedAssistant,
     ImportedConversation,
@@ -80,10 +81,10 @@ def load(path: Path) -> ImportedResult:
                 base = Path(name).name
                 if base not in ("kelivo.db", "kelivo.db-wal", "kelivo.db-shm"):
                     continue
-                (root / base).write_bytes(zf.read(name))
+                (root / base).write_bytes(archive.read_zip_member(zf, name))
             settings = {}
             if "settings.json" in names:
-                raw = zf.read("settings.json")
+                raw = archive.read_zip_member(zf, "settings.json")
                 try:
                     settings = json.loads(raw)
                 except ValueError:
@@ -189,8 +190,18 @@ def _kelivo_attachment(payload, result: ImportedResult, *, image: bool, parts: l
         result.warnings.append("Kelivo 的本地图片/文件附件未导入（路径只在原设备有效）")
 
 
+def _json_value(value):
+    """Kelivo 把若干设置存成 JSON 字符串（prefs.setString(jsonEncode(...))）。"""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return None
+    return value
+
+
 def _providers_from_settings(settings: dict, result: ImportedResult) -> list[ImportedProvider]:
-    configs = settings.get("provider_configs_v1")
+    configs = _json_value(settings.get("provider_configs_v1"))
     if not isinstance(configs, dict):
         configs = {}
     providers: list[ImportedProvider] = []
@@ -217,7 +228,9 @@ def _providers_from_settings(settings: dict, result: ImportedResult) -> list[Imp
 
 
 def _assistants_from_settings(settings: dict, result: ImportedResult) -> None:
-    assistants = settings.get("assistants")
+    assistants = _json_value(settings.get("assistants_v1"))
+    if assistants is None:
+        assistants = _json_value(settings.get("assistants"))
     if not isinstance(assistants, list):
         return
     for item in assistants:

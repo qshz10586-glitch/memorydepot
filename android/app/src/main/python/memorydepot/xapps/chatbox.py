@@ -13,6 +13,7 @@ import json
 import zipfile
 from pathlib import Path
 
+from .. import archive
 from .model import (
     ImportedAssistant,
     ImportedConversation,
@@ -57,7 +58,7 @@ def is_chatbox(path: Path) -> bool:
                 names = zf.namelist()
                 if "manifest.json" not in names:
                     return False
-                manifest = json.loads(zf.read("manifest.json"))
+                manifest = json.loads(archive.read_zip_member(zf, "manifest.json"))
             return manifest.get("format") == "chatbox-backup"
         except (OSError, ValueError, KeyError, zipfile.BadZipFile):
             return False
@@ -107,7 +108,7 @@ def _load_zip(path: Path, result: ImportedResult) -> None:
     with zipfile.ZipFile(path) as zf:
         names = zf.namelist()
         try:
-            manifest = json.loads(zf.read("manifest.json"))
+            manifest = json.loads(archive.read_zip_member(zf, "manifest.json"))
         except (KeyError, ValueError):
             manifest = {}
         version = manifest.get("formatVersion")
@@ -115,19 +116,19 @@ def _load_zip(path: Path, result: ImportedResult) -> None:
         for candidate in ("settings.json",):
             if candidate in names:
                 try:
-                    settings = json.loads(zf.read(candidate))
+                    settings = json.loads(archive.read_zip_member(zf, candidate))
                 except ValueError:
                     pass
         if isinstance(settings, dict):
             result.providers.extend(_providers_from_settings(settings, result))
         if "copilots.json" in names:
             try:
-                _assistants_from_copilots(json.loads(zf.read("copilots.json")), result)
+                _assistants_from_copilots(json.loads(archive.read_zip_member(zf, "copilots.json")), result)
             except ValueError:
                 result.warnings.append("copilots.json 解析失败，助手信息未导入")
         if "credentials.json" in names:
             try:
-                credentials = json.loads(zf.read("credentials.json"))
+                credentials = json.loads(archive.read_zip_member(zf, "credentials.json"))
             except ValueError:
                 credentials = None
             if isinstance(credentials, dict):
@@ -139,7 +140,7 @@ def _load_zip(path: Path, result: ImportedResult) -> None:
         ]
         for name in session_files:
             try:
-                raw = zf.read(name)
+                raw = archive.read_zip_member(zf, name)
             except KeyError:
                 continue
             if name.endswith(".jsonl"):
@@ -177,7 +178,7 @@ def _load_v3_session(raw: bytes, name: str, result: ImportedResult) -> None:
                 order.append(message_id)
     if not session:
         return
-    selected = _selected_rows(rows, order)
+    selected = _selected_rows(rows, order, str(session.get("activeThreadId") or "") or None)
     messages = []
     for row in selected:
         message = row.get("message")
@@ -202,8 +203,9 @@ def _load_v3_session(raw: bytes, name: str, result: ImportedResult) -> None:
     )
 
 
-def _selected_rows(rows: dict[str, dict], order: list[str]) -> list[dict]:
-    """按 activeChildId 走当前选中的分支；字段缺失时按记录顺序兜底。"""
+def _selected_rows(rows: dict[str, dict], order: list[str],
+                   active_thread_id: str | None = None) -> list[dict]:
+    """按 activeChildId 走当前选中的分支；V3 优先使用 session.activeThreadId。"""
     if not rows:
         return []
     threads: dict[str, list[dict]] = {}
@@ -211,10 +213,13 @@ def _selected_rows(rows: dict[str, dict], order: list[str]) -> list[dict]:
         row = rows[message_id]
         threads.setdefault(str(row.get("threadId") or ""), []).append(row)
     active_thread = None
-    for thread_id, items in threads.items():
-        if any(item.get("parentMessageId") is None for item in items):
-            active_thread = thread_id
-            break
+    if active_thread_id and active_thread_id in threads:
+        active_thread = active_thread_id
+    else:
+        for thread_id, items in threads.items():
+            if any(item.get("parentMessageId") is None for item in items):
+                active_thread = thread_id
+                break
     if active_thread is None:
         return [rows[key] for key in order]
     by_id = {str(row.get("messageId")): row for row in threads[active_thread]}
@@ -303,6 +308,17 @@ def _message_from_chatbox(raw: dict, timestamp, result: ImportedResult) -> Impor
                 tool_input,
                 outputs,
             ))
+    # Chatbox 旧版导出会把远程图片投影到消息顶层 pictures（[{url}]），
+    # 没有对应 contentParts 时也要读出来，否则只有图片的消息会整条丢失。
+    pictures = raw.get("pictures")
+    if isinstance(pictures, list):
+        for picture in pictures:
+            url = picture.get("url") if isinstance(picture, dict) else picture
+            if isinstance(url, str) and url.startswith(("http://", "https://", "data:")):
+                if not any(p.get("type") == "image" and p.get("url") == url for p in parts):
+                    parts.append(image_part(url))
+            elif isinstance(picture, dict) and picture.get("storageKey"):
+                result.warnings.append("Chatbox 本地图片附件未导入（需要原应用的文件存储）")
     if not parts:
         reasoning = raw.get("reasoningContent")
         if isinstance(reasoning, str) and reasoning:

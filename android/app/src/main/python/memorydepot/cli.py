@@ -128,7 +128,7 @@ def _cmd_convert(args) -> int:
                 catalog=catalog_mod.load(args.catalog),
             )
     except UpgradeNotNeeded as exc:
-        print(str(exc), file=sys.stderr)
+        print(f"{exc} 如需按目标格式重新规范化，可加 --force。", file=sys.stderr)
         return 3
     except (ConversionError, FileNotFoundError, archive.BackupError, ValueError) as exc:
         print(f"转换失败：{exc}", file=sys.stderr)
@@ -156,7 +156,7 @@ def _cmd_serve(args) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="memorydepot",
-        description="枫桥 MemoryDepot——AI 聊天备份互转（RikkaHub DB 8–32 双向，支持 DeepSeek/Chatbox/Cherry/Kelivo/Operit）",
+        description="枫桥 MemoryDepot——AI 聊天备份互转（RikkaHub DB 8–35 双向，支持 DeepSeek/Chatbox/Cherry/Kelivo/Operit）",
     )
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)

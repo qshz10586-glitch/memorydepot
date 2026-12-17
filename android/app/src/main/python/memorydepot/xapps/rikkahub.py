@@ -6,7 +6,7 @@ import json
 import sqlite3
 import tempfile
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .. import archive, db
 from .model import (
@@ -195,18 +195,30 @@ def _convert_part(part, result: ImportedResult) -> dict | None:
         finished = _time_ms(part.get("finishedAt")) or created
         from .model import reasoning_part
         return reasoning_part(text, created, finished)
+    if short == "notice":
+        title = str(part.get("title") or "").strip()
+        body = str(part.get("text") or "")
+        return {"type": "text", "text": "\n".join(x for x in (title, body) if x),
+                "metadata": None}
     if short in ("image", "video", "audio", "document"):
         url = str(part.get("url") or "")
         if url.startswith(("http://", "https://", "data:")):
-            if short == "document":
-                return {
-                    "type": "document",
-                    "url": url,
-                    "fileName": str(part.get("fileName") or "附件"),
-                    "mime": str(part.get("mime") or "application/octet-stream"),
-                    "metadata": None,
-                }
-            return {"type": "image", "url": url, "metadata": None}
+            if short == "image":
+                return {"type": "image", "url": url, "metadata": None}
+            default_mime = {
+                "video": "video/*",
+                "audio": "audio/*",
+                "document": "application/octet-stream",
+            }[short]
+            return {
+                "type": "document",
+                "url": url,
+                "fileName": str(part.get("fileName") or PurePosixPath(url).name
+                                or ("video" if short == "video" else
+                                    "audio" if short == "audio" else "附件")),
+                "mime": str(part.get("mime") or default_mime),
+                "metadata": None,
+            }
         result.warnings.append("RikkaHub 备份里的本地附件没有导出（文件只在原设备）")
         return None
     if short == "tool":

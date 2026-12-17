@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         }
         root = new FrameLayout(this);
         TextView loading = new TextView(this);
-        loading.setText("正在启动转换服务…");
+        loading.setText(t("正在启动转换服务…", "Starting conversion service…"));
         loading.setTextSize(18);
         loading.setGravity(android.view.Gravity.CENTER);
         root.addView(loading, new FrameLayout.LayoutParams(
@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(this::showWebView);
             } catch (Throwable error) {
                 Log.e(TAG, "Python start failed", error);
-                runOnUiThread(() -> loading.setText("启动失败：" + error));
+                runOnUiThread(() -> loading.setText(t("启动失败：", "Start failed: ") + error));
             }
         }, "memorydepot-python").start();
 
@@ -374,8 +374,12 @@ public class MainActivity extends Activity {
     }
 
     private InputStream openStream(Uri uri) throws IOException {
-        if (pickedCache != null && pickedCache.isFile()) {
-            return new java.io.FileInputStream(pickedCache);
+        return openStreamFor(uri, null);
+    }
+
+    private InputStream openStreamFor(Uri uri, File cache) throws IOException {
+        if (cache != null && cache.isFile()) {
+            return new java.io.FileInputStream(cache);
         }
         InputStream in = getContentResolver().openInputStream(uri);
         if (in == null) {
@@ -386,12 +390,37 @@ public class MainActivity extends Activity {
 
     private void androidInspect() {
         try {
-            String body = postPicked("/inspect", null);
+            final Uri uri = pickedUri;
+            final long size = pickedSize;
+            final File cache = pickedCache;
+            String body = postPicked("/inspect?lang=" + langParam(), null, uri, size, cache);
             js("window.androidOnInspect(" + JSONObject.quote(body) + ")");
         } catch (Throwable error) {
             Log.e(TAG, "inspect failed", error);
             fail(t("识别失败：", "Detection failed: ") + error.getMessage());
         }
+    }
+
+    /** 原生请求带上当前界面语言，避免英文界面下报告/错误仍是中文。 */
+    private String langParam() {
+        try {
+            String base = "http://127.0.0.1:" + port + "/";
+            String cookie = android.webkit.CookieManager.getInstance().getCookie(base);
+            if (cookie != null) {
+                for (String part : cookie.split(";")) {
+                    String item = part.trim();
+                    if (item.startsWith("md_lang=")) {
+                        String value = item.substring("md_lang=".length()).trim();
+                        if (value.startsWith("en") || value.startsWith("zh")) {
+                            return value.substring(0, 2);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String language = java.util.Locale.getDefault().getLanguage();
+        return language != null && language.toLowerCase().startsWith("zh") ? "zh" : "en";
     }
 
     private void androidConvert(String to, String profile, boolean reset, boolean fork,
@@ -404,6 +433,10 @@ public class MainActivity extends Activity {
             busy = true;
         }
         pendingResultCall = null;
+        final Uri uriSnapshot = pickedUri;
+        final long sizeSnapshot = pickedSize;
+        final File cacheSnapshot = pickedCache;
+        final String nameSnapshot = pickedName;
         boolean okFlag = false;
         String doneText = t("转换完成", "Conversion complete");
         runOnUiThread(() -> getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
@@ -416,12 +449,13 @@ public class MainActivity extends Activity {
         }
         startProgressPoller();
         try {
-            if (pickedUri == null || pickedSize <= 0) {
+            if (uriSnapshot == null || sizeSnapshot <= 0) {
                 throw new IOException(t("没有选择备份文件", "No backup file selected"));
             }
             StringBuilder path = new StringBuilder("/convert?to=")
                     .append(URLEncoder.encode(to, "UTF-8"))
-                    .append("&profile=").append(URLEncoder.encode(profile, "UTF-8"));
+                    .append("&profile=").append(URLEncoder.encode(profile, "UTF-8"))
+                    .append("&lang=").append(langParam());
             if (appVersion != null && !appVersion.isEmpty()) {
                 path.append("&app_version=")
                         .append(URLEncoder.encode(appVersion, "UTF-8"));
@@ -436,19 +470,18 @@ public class MainActivity extends Activity {
                     js("window.androidOnProgress(" + done + "," + total + ")");
             String body;
             try {
-                body = postPicked(path.toString(), progress);
+                body = postPicked(path.toString(), progress, uriSnapshot, sizeSnapshot, cacheSnapshot);
             } catch (IOException first) {
-                if (pickedCache != null) {
+                if (cacheSnapshot != null) {
                     throw first;
                 }
                 // 部分网盘/文件提供方的流会中途断掉：落到本地缓存再试一次。
                 Log.w(TAG, "upload failed, retry with local cache", first);
                 js("window.androidOnStatus('" + t("上传中断，正在准备本地副本后重试…", "Upload interrupted; preparing a local copy and retrying…") + "')");
-                pickedCache = copyToCache(pickedUri);
-                if (pickedCache.length() != pickedSize) {
-                    pickedSize = pickedCache.length();
-                }
-                body = postPicked(path.toString(), progress);
+                File cache = copyToCache(uriSnapshot);
+                Uri retryUri = Uri.fromFile(cache);
+                long retrySize = cache.length();
+                body = postPicked(path.toString(), progress, retryUri, retrySize, cache);
             }
             JSONObject result = new JSONObject(body);
             if (!result.has("download")) {
@@ -461,7 +494,8 @@ public class MainActivity extends Activity {
             result.put("saved", saved);
             if (keepCopy) {
                 try {
-                    result.put("original_saved", copyOriginalToDownloads());
+                    result.put("original_saved",
+                            copyOriginalToDownloads(uriSnapshot, nameSnapshot, cacheSnapshot));
                 } catch (Throwable copyError) {
                     Log.e(TAG, "copy original failed", copyError);
                     result.put("copy_error", String.valueOf(copyError.getMessage()));
@@ -492,7 +526,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection conn = null;
                 try {
                     conn = (HttpURLConnection) new URL(
-                            "http://127.0.0.1:" + port + "/progress").openConnection();
+                            "http://127.0.0.1:" + port + "/progress?lang=" + langParam()).openConnection();
                     conn.setConnectTimeout(3000);
                     conn.setReadTimeout(3000);
                     if (conn.getResponseCode() == 200) {
@@ -627,18 +661,19 @@ public class MainActivity extends Activity {
         void update(long done, long total);
     }
 
-    private String postPicked(String path, Progress progress) throws IOException {
+    private String postPicked(String path, Progress progress,
+                              Uri uri, long size, File cache) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(
                 "http://127.0.0.1:" + port + path).openConnection();
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(7200000);
         conn.setRequestMethod("POST");
         conn.setDoOutput(true);
-        conn.setFixedLengthStreamingMode(pickedSize);
+        conn.setFixedLengthStreamingMode(size);
         conn.setRequestProperty("Content-Type", "application/zip");
-        conn.setRequestProperty("Content-Length", Long.toString(pickedSize));
+        conn.setRequestProperty("Content-Length", Long.toString(size));
 
-        try (InputStream in = openStream(pickedUri);
+        try (InputStream in = openStreamFor(uri, cache);
              OutputStream out = conn.getOutputStream()) {
             byte[] buffer = new byte[256 * 1024];
             long sent = 0;
@@ -649,16 +684,16 @@ public class MainActivity extends Activity {
                 sent += read;
                 if (progress != null && sent - lastReport >= 8 * 1024 * 1024) {
                     lastReport = sent;
-                    progress.update(sent, pickedSize);
+                    progress.update(sent, size);
                 }
             }
-            if (sent != pickedSize) {
+            if (sent != size) {
                 conn.disconnect();
-                throw new IOException(t("文件读取不完整（已读 ", "File read was incomplete (read ") + sent + " / " + pickedSize
+                throw new IOException(t("文件读取不完整（已读 ", "File read was incomplete (read ") + sent + " / " + size
                         + t(" 字节），可能文件被移动，或云盘文件还没下载完", " bytes); the file may have moved, or the cloud copy is not downloaded yet"));
             }
             if (progress != null) {
-                progress.update(pickedSize, pickedSize);
+                progress.update(size, size);
             }
         }
 
@@ -675,11 +710,12 @@ public class MainActivity extends Activity {
     }
 
     /** 把所选原备份另存一份到下载目录；只读原文件，绝不改动它。 */
-    private String copyOriginalToDownloads() throws IOException {
+    private String copyOriginalToDownloads(Uri uri, String name, File cache) throws IOException {
         // 原样保留扩展名：Chatbox 是 .json、Operit 可能是 .db，不能强行改成 .zip。
-        String name = t("原备份-", "original-") + pickedName;
-        try (InputStream in = openStream(pickedUri)) {
-            return saveStream(in, name);
+        String safeName = name == null ? "backup.zip" : name;
+        String outName = t("原备份-", "original-") + safeName;
+        try (InputStream in = openStreamFor(uri, cache)) {
+            return saveStream(in, outName);
         }
     }
 

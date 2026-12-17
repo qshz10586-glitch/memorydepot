@@ -1147,7 +1147,7 @@ PAGE = r"""<!doctype html>
     </div>
     <a class="lang-toggle" href="__LANG_LINK__" title="__LANG_TITLE__">__LANG_LABEL__</a>
     <div class="chips">
-      <span class="chip"><i></i>RikkaHub 0.9.4–3.3.4</span>
+      <span class="chip"><i></i>RikkaHub 0.9.4–3.4.0</span>
       <span class="chip"><i></i>RikkaHub agent 2.4.5–2.5.1</span>
     </div>
   </header>
@@ -1163,7 +1163,7 @@ PAGE = r"""<!doctype html>
   <main>
     <section class="card">
       <div id="drop" class="drop" role="button" tabindex="0" aria-label="选择备份文件">
-        <input id="file" type="file" accept=".zip" hidden>
+        <input id="file" type="file" accept=".zip,.json,.db,.sqlite" hidden>
         <div class="drop-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                stroke-linecap="round" stroke-linejoin="round">
@@ -1225,7 +1225,7 @@ PAGE = r"""<!doctype html>
           </button>
           <button type="button" class="app-card" data-app="upstream" aria-checked="false">
             <span class="app-icon rikka"><img src="__RIKKAHUB_ICON__" alt=""></span>
-            <span class="app-meta"><span class="app-name">RikkaHub</span><span class="app-sub">0.9.4–3.3.4 · 含 agent</span></span>
+            <span class="app-meta"><span class="app-name">RikkaHub</span><span class="app-sub">0.9.4–3.4.0 · 含 agent</span></span>
             <span class="app-check">✓</span>
           </button>
           <button type="button" class="app-card" data-app="cherry" aria-checked="false">
@@ -1858,11 +1858,19 @@ function toggleVersionMenu() {
   if (versionMenu.hidden) openVersionMenu(); else closeVersionMenu();
 }
 
-function fillTargets() {
+function fillTargets(keep) {
+  const previous = target.value;
   target.innerHTML = '';
   if (!versionData) {
     renderVersionMenu();
     return;
+  }
+  function restorePrevious() {
+    if (keep && previous && Array.from(target.options).some(function (o) {
+      return o.value === previous;
+    })) {
+      target.value = previous;
+    }
   }
   const placeholder = document.createElement('option');
   placeholder.value = '';
@@ -1880,7 +1888,8 @@ function fillTargets() {
         ? '' : ' · ' + (index === 0 ? '最新版' : '兼容同格式'));
       target.appendChild(opt);
     });
-    target.value = xapp.versions[0];
+    target.value = (keep && previous && xapp.versions.indexOf(previous) >= 0)
+      ? previous : xapp.versions[0];
     renderVersionMenu();
     return;
   }
@@ -1906,6 +1915,7 @@ function fillTargets() {
         target.appendChild(opt);
       });
     });
+    restorePrevious();
     renderVersionMenu();
     return;
   }
@@ -1950,6 +1960,7 @@ function fillTargets() {
   targets.forEach(function (v) {
     if (v !== newestDb) addOfficial(v, false);
   });
+  restorePrevious();
   renderVersionMenu();
 }
 
@@ -1971,7 +1982,9 @@ document.querySelectorAll('.app-card').forEach(function (card) {
     profile.dispatchEvent(new Event('change', { bubbles: true }));
   });
 });
-document.getElementById('showAllVersions').addEventListener('change', fillTargets);
+document.getElementById('showAllVersions').addEventListener('change', function () {
+  fillTargets(true);
+});
 target.addEventListener('change', updateVersionTrigger);
 if (versionTrigger) versionTrigger.addEventListener('click', toggleVersionMenu);
 document.addEventListener('click', function (event) {
@@ -2233,7 +2246,7 @@ window.androidOnProgress = function (done, total) {
     // 上传占整体进度的前 25%，转换从 25% 开始。
     setProgress(Math.min(25, Math.round(uploadPct / 4)),
       '正在上传备份… ' + uploadPct + '%');
-    setStatus('正在上传（目标 ' + label + '）… ' + uploadPct + '%', 'busy');
+    setStatus('正在上传 ' + label + '… ' + uploadPct + '%', 'busy');
   } else {
     showProgress(0, 0, '正在准备上传…');
     setStatus('正在转换到 ' + label + '…', 'busy');

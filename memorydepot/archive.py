@@ -25,6 +25,18 @@ ATTACHMENT_PREFIXES = ("upload/", "skills/", "fonts/", "media_creation/")
 SKIP_DB_FILES = {db.DB_NAME, db.WAL_NAME, db.SHM_NAME, "rikka_hub"}
 MANIFEST_NAME = "converter/manifest.json"
 MAX_EXTRACT_BYTES = 16 * 1024 * 1024 * 1024  # 防 ZIP 炸弹的硬上限
+MAX_XAPP_MEMBER_BYTES = 4 * 1024 * 1024 * 1024  # 跨应用读取单个 ZIP 成员的解压上限
+
+
+def read_zip_member(zf: zipfile.ZipFile, name: str,
+                    limit: int = MAX_XAPP_MEMBER_BYTES) -> bytes:
+    """读取 ZIP 成员前先检查解压后大小，避免高压缩比成员一次性撑爆内存。"""
+    info = zf.getinfo(name)
+    size = int(getattr(info, "file_size", 0) or 0)
+    if size > limit:
+        raise BackupError(
+            f"备份包里的 {name} 解压后约 {size / (1024 ** 3):.1f} GiB，超过处理上限")
+    return zf.read(name)
 
 
 class BackupError(Exception):

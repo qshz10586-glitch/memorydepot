@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime
 
 from .. import db, message
 
@@ -17,17 +17,17 @@ def _parse_ms(value) -> int | None:
         parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+    # 旧消息的 createdAt 是不带时区的本地时间（上游用 SQLite 'utc' 修饰符按设备本地时间换算）。
+    # datetime.timestamp() 对 naive datetime 也按本地时区解释，和上游一致。
     return int(parsed.timestamp() * 1000)
 
 
 def _usage_rows(conn: sqlite3.Connection, ctx) -> list[tuple]:
     rows = []
     conversations = conn.execute(
-        "SELECT id, assistant_id, update_at FROM ConversationEntity"
+        "SELECT id, assistant_id, create_at, update_at FROM ConversationEntity"
     ).fetchall()
-    for conversation_id, assistant_id, updated_at in conversations:
+    for conversation_id, assistant_id, create_at, updated_at in conversations:
         nodes = message.load_nodes(conn, conversation_id, ctx.storage)
         for node in nodes:
             for msg in node.get("messages") or []:
@@ -41,7 +41,10 @@ def _usage_rows(conn: sqlite3.Connection, ctx) -> list[tuple]:
                 cached = int(usage.get("cachedTokens") or 0)
                 if prompt <= 0 and completion <= 0:
                     continue
-                created_at = _parse_ms(msg.get("createdAt")) or int(updated_at or 0)
+                created_at = (
+                    _parse_ms(msg.get("createdAt"))
+                    or int(create_at or updated_at or 0)
+                )
                 snapshot = msg.get("modelSnapshot") or {}
                 rows.append((
                     created_at,

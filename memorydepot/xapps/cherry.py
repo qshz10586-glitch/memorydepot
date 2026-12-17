@@ -18,6 +18,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from .. import archive
 from .model import (
     ImportedAssistant,
     ImportedConversation,
@@ -52,18 +53,30 @@ def is_cherry(path: Path) -> bool:
         if "data.json" in names:
             return _is_legacy_json_bytes(_read_zip_member(path, "data.json"))
         return False
-    if path.suffix.lower() == ".json":
-        try:
+    if _is_cherry_db(path):
+        return True
+    # 网页上传会把文件统一命名成 backup.zip，不能只靠 .json 后缀判断旧版 data.json。
+    try:
+        if _looks_like_json(path):
             return _is_legacy_json(path.read_bytes())
-        except OSError:
-            return False
-    return _is_cherry_db(path)
+    except OSError:
+        return False
+    return False
+
+
+def _looks_like_json(path: Path) -> bool:
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(64).lstrip()
+    except OSError:
+        return False
+    return head.startswith(b"{")
 
 
 def _read_zip_member(path: Path, member: str) -> bytes:
     try:
         with zipfile.ZipFile(path) as zf:
-            return zf.read(member)
+            return archive.read_zip_member(zf, member)
     except (OSError, KeyError, zipfile.BadZipFile):
         return b""
 
@@ -120,11 +133,11 @@ def load(path: Path) -> ImportedResult:
             _read_legacy(_read_zip_member(path, "data.json"), result)
             return result
         raise ValueError("Cherry Studio 备份里找不到 Data/cherrystudio.sqlite")
-    if path.suffix.lower() == ".json":
-        _read_legacy(path.read_bytes(), result)
-        return result
     if _is_cherry_db(path):
         _read_database(path, result)
+        return result
+    if path.suffix.lower() == ".json" or _looks_like_json(path):
+        _read_legacy(path.read_bytes(), result)
         return result
     raise ValueError("这不是 Cherry Studio 的备份")
 
@@ -348,9 +361,9 @@ def _base_url(raw, kind: str) -> str:
     if not isinstance(data, dict):
         return ""
     preferred = {
-        "openai": ("openai",),
-        "claude": ("anthropic", "claude"),
-        "google": ("gemini", "google"),
+        "openai": ("openai-chat-completions", "openai-responses", "openai"),
+        "claude": ("anthropic-messages", "anthropic", "claude"),
+        "google": ("google-generate-content", "gemini", "google"),
     }.get(kind, ())
     for key in preferred:
         entry = data.get(key)

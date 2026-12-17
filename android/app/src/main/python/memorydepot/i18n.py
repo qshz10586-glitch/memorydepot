@@ -59,7 +59,7 @@ EN: dict[str, str] = {
     "2.x 备份 ZIP": "2.x backup ZIP",
     "agent 等 fork 备份，按表结构推断等价版本":
         "fork backups such as agent; equivalent version inferred from the schema",
-    "0.9.4–3.3.4 · 含 agent": "0.9.4–3.3.4 · incl. agent",
+    "0.9.4–3.4.0 · 含 agent": "0.9.4–3.4.0 · incl. agent",
     # 保存位置与底部栏
     "保存位置": "Save location",
     "打开": "Open",
@@ -89,7 +89,7 @@ EN: dict[str, str] = {
     # 进度与状态文案
     "正在上传备份…": "Uploading backup…",
     "正在上传备份… ": "Uploading backup… ",
-    "正在上传（目标 ": "Uploading (target ",
+    "正在上传 ": "Uploading ",
     "正在准备…": "Preparing…",
     "正在准备上传…": "Preparing upload…",
     "正在识别备份…": "Inspecting backup…",
@@ -310,11 +310,65 @@ def tr(text: str, lang: str) -> str:
     exact = EN.get(text)
     if exact is not None:
         return exact
+    if text.startswith("上游转换："):
+        return "Upstream conversion: " + tr(text[len("上游转换："):], lang)
     for pattern, repl in _MESSAGE_PATTERNS:
         new, count = pattern.subn(repl, text)
         if count:
+            # 组合错误（如「转换失败：{exc}」）的变量体本身可能还是一条完整错误文案；
+            # 先把它整体抠出来递归翻译，翻译不了再按中文片段逐段尝试。
+            return _translate_cjk_segments(new, lang)
+    # /inspect 的 warnings 与转换报告共用同一批文案模板。
+    for pattern, repl in _REPORT_PATTERNS:
+        new, count = pattern.subn(repl, text)
+        if count:
+            new = new.replace("、", ", ")
+            for zh_term, en_term in _REPORT_TERMS.items():
+                new = new.replace(zh_term, en_term)
             return new
     return text
+
+
+def _translate_cjk_segments(text: str, lang: str, depth: int = 1) -> str:
+    """组合错误翻译后变量体里可能还残留中文。
+
+    优先把第一个冒号后的完整剩余部分整体重走一遍 tr()（子模式更具体，能整条命中）；
+    不行再贪心找最长中文残留子串；最后按连续中文块拆开翻。限一层防嵌套失控。
+    """
+    if depth <= 0 or not re.search(r"[一-鿿]", text):
+        return text
+    # 1) 变量体整体重试（"Conversion failed: {inner}" -> tr(inner)）
+    for sep in (": ", "："):
+        index = text.find(sep)
+        if index > 0:
+            tail = text[index + len(sep):]
+            if re.search(r"[一-鿿]", tail):
+                translated_tail = tr(tail, lang)
+                if translated_tail != tail:
+                    return _translate_cjk_segments(
+                        text[:index + len(sep)] + translated_tail, lang, depth - 1)
+            break
+    # 2) 贪心找最长中文残留子串
+    spans = [
+        (m.start(), m.end())
+        for m in re.finditer(r"[一-鿿][一-鿿0-9（）()．.\s；;、，,/×：:…·—－+\-]*[一-鿿。]|[一-鿿]+", text)
+    ]
+    if spans:
+        start, end = max(spans, key=lambda s: s[1] - s[0])
+        candidate = text[start:end]
+        translated = tr(candidate, lang)
+        if translated != candidate:
+            return _translate_cjk_segments(
+                text[:start] + translated + text[end:], lang, depth - 1)
+    # 3) 按连续中文块拆开翻
+    parts = re.split(r"([一-鿿][一-鿿　-〿＀-￯（）…；、，]*)", text)
+    out = []
+    for part in parts:
+        if part and re.search(r"[一-鿿]", part):
+            out.append(tr(part, lang))
+        else:
+            out.append(part)
+    return "".join(out)
 
 
 # 转换报告是拼出来的长句，按模板匹配翻译；匹配不到的原样保留。
@@ -351,6 +405,10 @@ _REPORT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^30→29：删除 translation_history$"), "30→29: dropped translation_history"),
     (re.compile(r"^30→31：新建 usage_record 并回填 (\d+) 条用量$"),
      r"30→31: created usage_record and backfilled \1 usage rows"),
+    (re.compile(r"^已为 (\d+) 个会话回填 preview 会话摘要$"),
+     r"Backfilled preview summaries for \1 conversation(s)"),
+    (re.compile(r"^从 (.+) 导入：(\d+) 个会话 / (\d+) 条消息 / (\d+) 个供应商$"),
+     r"Imported from \1: \2 conversation(s) / \3 message(s) / \4 provider(s)"),
     (re.compile(r"^31→30：删除 usage_record（(\d+) 条用量流水，旧版本不支持）$"),
      r"31→30: dropped usage_record (\1 usage rows; unsupported in the older version)"),
     (re.compile(r"^DeepSeek 备份只包含聊天记录，不含供应商/API Key，供应商未导入$"),
@@ -516,9 +574,13 @@ _REPORT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
      r"v\3 equivalent"),
 ]
 
-# 报告模板里残留的服务名称。
+# 报告模板里残留的服务名称（含 settings.py 拼警告用的「类型」后缀变体）。
 _REPORT_TERMS = {
     "provider 类型": "provider types",
+    "搜索服务类型": "search service types",
+    "TTS 类型": "TTS types",
+    "ASR 类型": "ASR types",
+    "媒体生成类型": "media generation types",
     "搜索服务": "search services",
     "TTS 服务": "TTS services",
     "ASR 服务": "ASR services",
@@ -569,7 +631,36 @@ _MESSAGE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
                 r"确需尝试请加 --allow-fork（网页版勾选「备份来自 agent 等第三方」）。$"),
      r"Detected a fork or modified backup (identity \1), inconsistent with upstream v\2. "
      r"To proceed, use --allow-fork or tick Third-party backup on the web page."),
+    (re.compile(r"^源版本与目标版本相同（(\d+)），无需转换。$"),
+     r"Source and target versions are the same (DB\1); nothing to convert."),
+    (re.compile(r"^迁移数据 (\d+)/(\d+)（(.+)）$"),
+     r"Migrating data \1/\2 (\3)"),
+    (re.compile(r"^备份包包含非法路径：(.*)$"),
+     r"The backup contains an invalid path: \1"),
+    (re.compile(r"^找不到备份文件：(.*)$"),
+     r"Backup file not found: \1"),
+    (re.compile(r"^备份解压后约 ([\d.]+) GiB，超过安全上限；请确认备份来源是否可信$"),
+     r"The backup expands to about \1 GiB, above the safety limit; "
+     r"please verify the backup source"),
+    (re.compile(r"^这不是有效的 RikkaHub 备份，缺少：(.*)$"),
+     r"Not a valid RikkaHub backup; missing: \1"),
+    (re.compile(r"^settings\.json 无法解析：(.*)$"),
+     r"Cannot parse settings.json: \1"),
 ]
+
+EN.update({
+    "这不是有效的 ZIP 备份：文件可能损坏、下载不完整，或选择的不是 ZIP 文件":
+        "Not a valid ZIP backup: the file may be corrupt, incomplete, or not a ZIP file",
+    "跨应用导入：转换时生成目标格式并校验":
+        "Cross-app import: builds the target format and verifies it on conversion",
+    "ok (fts 自定义分词器，本机无法校验)":
+        "ok (FTS custom tokenizer; cannot verify locally)",
+    "损坏（数据库校验未通过，转换时会尝试抢救）":
+        "Corrupted (database integrity check failed; conversion will attempt rescue)",
+    "选择的是 RikkaHub 的数据库本体（缺少 settings.json）。请在 RikkaHub 里先「导出备份」生成 ZIP，再转换那个 ZIP。":
+        "You picked the raw RikkaHub database (settings.json is missing). "
+        "Export a backup ZIP from RikkaHub first, then convert that ZIP.",
+})
 
 # 各模块抛出的错误文案（会通过 /convert、/inspect 的 error 字段返回给用户）。
 EN.update({
@@ -628,8 +719,8 @@ _MESSAGE_PATTERNS += [
      r"Cannot find an upstream version equivalent to agent v\1"),
     (re.compile(r"^agent 目录里没有版本 (.*)（支持 (.*)\.\.(.*)）$"),
      r"The agent catalog has no version \1 (supports \2..\3)"),
-    (re.compile(r"^agent 目标目前只支持 DB(\d+)（对应 (.*)）；更早的 agent 版本类型清单未核对，暂不写入。$"),
-     r"Agent targets currently support only DB\1 (i.e. \2); the type list of older agent "
+    (re.compile(r"^agent 目标目前只支持 (DB\d+(?: / DB\d+)*)（对应 (.*)）；更早的 agent 版本类型清单未核对，暂不写入。$"),
+     r"Agent targets currently support only \1 (i.e. \2); the type list of older agent "
      r"versions has not been verified, so nothing is written for them."),
     (re.compile(r"^catalog 中没有数据库版本 (\d+)$"),
      r"The catalog has no database version \1"),
@@ -661,14 +752,17 @@ EN.update({
 
 
 def localize_tree(value, lang: str):
-    """把 /versions 这类接口返回里的 note 文案按语言翻译（递归）。"""
+    """把 /versions、/inspect 这类接口返回里的文案按语言翻译（递归）。"""
     if lang != "en":
         return value
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
-            if key in ("note", "format") and isinstance(item, str):
+            if key in ("note", "format", "integrity") and isinstance(item, str):
                 out[key] = tr(item, lang)
+            elif key in ("warnings", "notes") and isinstance(item, list):
+                out[key] = [tr(x, lang) if isinstance(x, str) else localize_tree(x, lang)
+                            for x in item]
             else:
                 out[key] = localize_tree(item, lang)
         return out
@@ -680,14 +774,14 @@ EN.update({
     "1.12.0 起整库恢复格式一致，数据库会在启动时自动迁移":
         "From 1.12.0 the whole-database restore format is stable; the database migrates "
         "automatically on startup",
-    "1.23.3 起共用 V2 备份格式；1.23.5 只有桌面版，没有 Android 包":
-        "From 1.23.3 they share the V2 backup format; 1.23.5 is desktop-only with no "
-        "Android build",
-    "1.3.3–1.3.8 都通过「从 Chatbox 导入」读取同一种 V2 格式":
-        "1.3.3–1.3.8 all read the same V2 format via Import from Chatbox",
-    "2.1.9–2.2.6 共用备份格式 7，恢复时按目标版本自动迁移":
-        "2.1.9–2.2.6 share backup format 7 and migrate automatically per target version "
+    "1.3.3–1.3.10 都通过「从 Chatbox 导入」读取同一种 V2 格式":
+        "1.3.3–1.3.10 all read the same V2 format via Import from Chatbox",
+    "2.1.9–2.2.8 共用备份格式 7，恢复时按目标版本自动迁移":
+        "2.1.9–2.2.8 share backup format 7 and migrate automatically per target version "
         "on restore",
+    "1.23.3–1.25.0 都支持 V2 备份导入；1.25.0 导出默认 V3，1.23.5 只有桌面版":
+        "1.23.3–1.25.0 all accept V2 backups; 1.25.0 exports V3 by default, "
+        "1.23.5 is desktop-only",
     "DeepSeek 只能导出 ZIP，没有导入入口；把 .md 上传或粘贴到对话":
         "DeepSeek can only export ZIP and has no import entry; upload or paste the .md "
         "into a chat",
@@ -697,9 +791,37 @@ EN.update({
     "准备转换": "Preparing",
     "完成": "Done",
     "无需转换": "Nothing to convert",
+    # 转换进度标签（/progress 的 label 与通知栏共用）
+    "解包备份": "Unpacking backup",
+    "读取备份数据库": "Reading backup database",
+    "转换消息内容": "Converting message content",
+    "检查消息与附件": "Checking messages and attachments",
+    "对齐数据库结构": "Aligning database schema",
+    "写入版本信息": "Writing version info",
+    "压缩数据库（大备份需要几分钟）": "Compacting database (large backups may take minutes)",
+    "校验转换结果": "Verifying conversion result",
+    "处理设置": "Processing settings",
+    "打包结果": "Packaging result",
+    "读取中间结果": "Reading intermediate result",
+    "对齐 fork 表结构": "Aligning fork schema",
+    "整理会话": "Preparing conversations",
+    "写入备份包": "Writing backup archive",
+    "准备 Cherry Studio 数据库": "Preparing Cherry Studio database",
+    "打包 Cherry Studio 备份": "Packaging Cherry Studio backup",
+    "整理 DeepSeek 对话": "Preparing DeepSeek conversations",
+    "写入 Markdown": "Writing Markdown",
+    "生成 Operit 数据库": "Building Operit database",
+    "打包备份": "Packaging backup",
 })
 
 EN.update({
+    "（": " (",
+    "）": ")",
+    "）… ": "… ",
+    "）…": "…",
+    "：": ": ",
+    "；": "; ",
+    "。": ". ",
     "对话记录 .md": "Chat transcript .md",
     "Chatbox V2 备份 ZIP": "Chatbox V2 backup ZIP",
     "Operit 数据库备份 ZIP": "Operit database backup ZIP",

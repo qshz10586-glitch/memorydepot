@@ -19,6 +19,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .. import archive
 from .model import (
     ImportedConversation,
     ImportedMessage,
@@ -48,7 +49,7 @@ def is_deepseek(path: Path) -> bool:
             names = {name.rstrip("/") for name in zf.namelist()}
             if "manifest.json" not in names:
                 return False
-            manifest = json.loads(zf.read("manifest.json"))
+            manifest = json.loads(archive.read_zip_member(zf, "manifest.json"))
             if not isinstance(manifest, dict) or "export_format_version" not in manifest:
                 return False
             if not isinstance(manifest["export_format_version"], int):
@@ -190,7 +191,7 @@ def load(path: Path) -> ImportedResult:
     result = ImportedResult(source=SOURCE, source_name=Path(path).name)
     with zipfile.ZipFile(path) as zf:
         try:
-            manifest = json.loads(zf.read("manifest.json"))
+            manifest = json.loads(archive.read_zip_member(zf, "manifest.json"))
         except (KeyError, ValueError):
             manifest = {}
         if not isinstance(manifest, dict):
@@ -205,7 +206,7 @@ def load(path: Path) -> ImportedResult:
         index = []
         if "chat_session_index.json" in names:
             try:
-                payload = json.loads(zf.read("chat_session_index.json"))
+                payload = json.loads(archive.read_zip_member(zf, "chat_session_index.json"))
                 if isinstance(payload, list):
                     index = [item for item in payload if isinstance(item, dict)]
             except ValueError as exc:
@@ -222,7 +223,7 @@ def load(path: Path) -> ImportedResult:
                 order.append((session_id, name))
         for session_id, name in order:
             try:
-                session = json.loads(zf.read(name))
+                session = json.loads(archive.read_zip_member(zf, name))
             except (KeyError, ValueError) as exc:
                 result.warnings.append(f"{name} 解析失败：{exc}")
                 continue

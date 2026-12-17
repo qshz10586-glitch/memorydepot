@@ -10,7 +10,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 import traceback
 import uuid
 import webbrowser
@@ -138,8 +137,11 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
 
-    def _send_file(self, path: Path) -> None:
-        """流式发送结果文件，避免把几百 MB 的备份整份读进内存。"""
+    def _send_file(self, path: Path) -> bool:
+        """流式发送结果文件，避免把几百 MB 的备份整份读进内存。
+
+        返回是否完整送达（客户端中断/写失败返回 False）。
+        """
         suffix = path.suffix.lower()
         content_type = ("application/json; charset=utf-8" if suffix == ".json"
                         else "text/markdown; charset=utf-8" if suffix in (".md", ".markdown")
@@ -150,7 +152,8 @@ class Handler(BaseHTTPRequestHandler):
             handle = open(path, "rb")
         except OSError:
             self._json(HTTPStatus.NOT_FOUND, {"error": "文件已过期或不存在"})
-            return
+            return False
+        sent_complete = False
         try:
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", content_type)
@@ -161,10 +164,12 @@ class Handler(BaseHTTPRequestHandler):
             )
             self.end_headers()
             shutil.copyfileobj(handle, self.wfile, 1024 * 1024)
+            sent_complete = True
         except (BrokenPipeError, ConnectionResetError):
             pass
         finally:
             handle.close()
+        return sent_complete
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -258,7 +263,21 @@ class Handler(BaseHTTPRequestHandler):
         if not path or not path.is_file():
             self._json(HTTPStatus.NOT_FOUND, {"error": "文件已过期或不存在"})
             return
-        self._send_file(path)
+        if not getattr(self.server, "cleanup_after_download", False):
+            self._send_file(path)
+            return
+        # Android 端下载后会另存到公共「下载/MemoryDepot」，应用私有目录里这份只是中转。
+        # 只有完整送达才删除中转副本；下载中断/写失败时保留，用户重试下载还能拿到，
+        # 宁可多留一份（冷启动会清掉）也不能把十几分钟的转换成果删掉。
+        try:
+            sent_complete = self._send_file(path)
+        finally:
+            if sent_complete and self.server.outputs.get(token) == path:
+                self.server.outputs.pop(token, None)
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
     def do_POST(self):
         parsed = urlparse(self.path)
         if parsed.path == "/inspect":
@@ -312,7 +331,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             result = inspect(upload, self.server.catalog)
-            self._json(HTTPStatus.OK, result)
+            self._json(HTTPStatus.OK,
+                       i18n.localize_tree(result, self._lang()))
         except (ConversionError, archive.BackupError, ValueError, FileNotFoundError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         except Exception as exc:  # noqa: BLE001
@@ -525,6 +545,7 @@ def make_server(port: int = 8765, catalog_path: str | None = None) -> ThreadingH
     server.agent_catalog = agent_catalog
     server.outputs = {}
     server.save_dir = default_save_dir()
+    server.cleanup_after_download = False
     return server
 
 

@@ -12,6 +12,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from .. import archive
 from .model import (
     ImportedConversation,
     ImportedMessage,
@@ -54,7 +55,17 @@ def _db_has_chats(path: Path) -> bool:
 def load(path: Path) -> ImportedResult:
     result = ImportedResult(source=SOURCE, source_name=Path(path).name)
     if not zipfile.is_zipfile(path):
-        _read_database(path, result)
+        # 直接传入 app_database 时先复制到临时目录（连同 -wal/-shm），
+        # 避免 SQLite 打开 WAL 库时做恢复/checkpoint 改写原备份。
+        with tempfile.TemporaryDirectory(prefix="operit-") as tmp:
+            root = Path(tmp)
+            base = Path(path).name
+            for src, suffix in ((Path(path), ""),
+                                (Path(str(path) + "-wal"), "-wal"),
+                                (Path(str(path) + "-shm"), "-shm")):
+                if src.exists():
+                    (root / (base + suffix)).write_bytes(src.read_bytes())
+            _read_database(root / base, result)
         result.warnings.append("Operit 的供应商配置不包含在数据库备份里，未导入")
         return result
 
@@ -69,7 +80,7 @@ def load(path: Path) -> ImportedResult:
                 if base in ("app_database", "app_database.db",
                             "app_database-wal", "app_database-shm",
                             "app_database.db-wal", "app_database.db-shm"):
-                    (root / base).write_bytes(zf.read(name))
+                    (root / base).write_bytes(archive.read_zip_member(zf, name))
             if db_entry is None:
                 raise ValueError("Operit 备份里找不到 app_database")
         target = root / Path(db_entry).name
@@ -79,7 +90,7 @@ def load(path: Path) -> ImportedResult:
 
 
 def _read_database(db_path: Path, result: ImportedResult) -> None:
-    con = sqlite3.connect(str(db_path))
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     try:
         tables = {row[0] for row in con.execute(
