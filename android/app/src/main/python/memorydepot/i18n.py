@@ -37,7 +37,7 @@ EN: dict[str, str] = {
         "Your original backup is never modified; the result is saved as a new file.",
     "文件不会上传": "Files are never uploaded",
     "结果另存新文件": "Result saved separately",
-    "GitHub 仓库 · 点个 Star": "GitHub repo · Star it",
+    "★ GitHub 仓库 · 点个 Star": "★ GitHub repo · Star it",
     # 目标应用 / 版本
     "目标应用": "Target app",
     "目标版本": "Target version",

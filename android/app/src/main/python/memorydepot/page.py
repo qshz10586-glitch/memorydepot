@@ -1021,10 +1021,16 @@ PAGE = r"""<!doctype html>
   }
   footer span { margin: 0 7px; }
   footer a.repo-link {
-    margin-left: 10px; color: var(--muted); text-decoration: none;
-    border-bottom: 1px dotted var(--line-strong);
+    display: inline-block; margin-top: 12px;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; letter-spacing: .02em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(79, 110, 247, .38);
+    text-decoration: none;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
   }
-  footer a.repo-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  footer a.repo-link:hover { background: var(--accent); color: #ffffff; border-color: var(--accent); }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 640px) {
@@ -1348,8 +1354,8 @@ PAGE = r"""<!doctype html>
   </main>
 
   <footer>
-    <span>文件不会上传</span>·<span>原备份只读</span>·<span>结果另存新文件</span>
-    <a class="repo-link" href="https://github.com/qshz10586-glitch/memorydepot" target="_blank" rel="noopener">GitHub 仓库 · 点个 Star</a>
+    <div><span>文件不会上传</span>·<span>原备份只读</span>·<span>结果另存新文件</span></div>
+    <a class="repo-link" href="https://github.com/qshz10586-glitch/memorydepot" target="_blank" rel="noopener">★ GitHub 仓库 · 点个 Star</a>
   </footer>
 </div>
 

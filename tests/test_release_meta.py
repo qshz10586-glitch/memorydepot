@@ -47,11 +47,12 @@ class ReleaseMetaTest(unittest.TestCase):
             self.assertEqual(xapps.normalize_app_version(app, "9.9.9"), listed[0])
             self.assertEqual(xapps.normalize_app_version(app, listed[-1]), listed[-1])
 
-    def test_page_has_subtle_repo_link(self):
+    def test_page_has_visible_repo_link(self):
         self.assertIn(REPO_URL, PAGE)
-        self.assertIn("GitHub 仓库 · 点个 Star", PAGE)
+        self.assertIn("★ GitHub 仓库 · 点个 Star", PAGE)
+        self.assertIn('class="repo-link"', PAGE)
         en = i18n.localize_page(PAGE, "en")
-        self.assertIn("GitHub repo · Star it", en)
+        self.assertIn("★ GitHub repo · Star it", en)
         self.assertIn(REPO_URL, en)
         self.assertNotIn("GitHub 仓库", en)
 
