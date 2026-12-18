@@ -17,7 +17,7 @@ Windows 和 Android 都能跑，所有处理都在本机完成，备份不会上
 | 平台 | 下载 | 用法 |
 | --- | --- | --- |
 | Windows 10/11 | [MemoryDepot.exe](https://github.com/qshz10586-glitch/memorydepot/releases/latest/download/MemoryDepot.exe) | 免安装，双击打开本地网页 |
-| Android 7.0+（64 位） | [MemoryDepot-v0.0.1.apk](https://github.com/qshz10586-glitch/memorydepot/releases/latest/download/MemoryDepot-v0.0.1.apk) | 手机上直接转换，不需要电脑 |
+| Android 7.0+（64 位） | [MemoryDepot-v0.0.2.apk](https://github.com/qshz10586-glitch/memorydepot/releases/latest/download/MemoryDepot-v0.0.2.apk) | 手机上直接转换，不需要电脑 |
 
 选备份 ZIP → 选目标应用/版本 → 转换 → 按提示导入目标 App。原备份只读，结果另存新文件。
 
@@ -114,8 +114,8 @@ DeepSeek 本身只能导出、没有历史导入入口，所以**目标是 Markd
 生成后直接在 DeepSeek 对话框上传或粘贴，不再生成无法导入的 ZIP。
 0.x 与橘瓣等其它格式暂不支持。
 
-当前公开版本为 **0.0.1**（versionCode 4，2026-12-18 更新到 RikkaHub 3.4.0 / DB35、
-Chatbox 1.25.0、Cherry Studio 2.2.8、Kelivo 1.3.10）；
+当前公开版本为 **0.0.2**（versionCode 5，2026-12-19；0.0.1 于 2026-11-21 首发，12-18 更新到
+RikkaHub 3.4.0 / DB35、Chatbox 1.25.0、Cherry Studio 2.2.8、Kelivo 1.3.10）；
 3.x 是内部迭代版本号，开源发布时已归零。
 本工具 v3.19 起改名为 **枫桥 / MemoryDepot**，Android 包名也从
 `com.rikka.backupconverter` 换成 `com.memorydepot.converter`。换包名等于换了一个
@@ -176,14 +176,14 @@ python -m memorydepot serve --port 8765 --open
 ```
 
 导出时可以指定目标应用版本（`--app-version`，网页上是版本选择器）。
-每个目标应用列出对应版本；DeepSeek 导出 Markdown `.md`，Chatbox / Cherry / Kelivo / Operit 列出最近三个正式版：
+每个目标应用列出对应版本（版本列表只增不删：做过验证的旧版本都保留，新版本排在最前）；DeepSeek 导出 Markdown `.md`：
 
 | 目标应用 | 支持版本 | 格式 |
 | --- | --- | --- |
 | DeepSeek | Markdown | 对话记录 `.md`（上传/粘贴到 DeepSeek 对话） |
-| Chatbox | 1.25.0 / 1.24.4 / 1.24.3 | Chatbox V2 ZIP（1.23.5 只有桌面版；1.25.0 导出默认 V3） |
-| Cherry Studio | 2.2.8 / 2.2.7 / 2.2.6 | 备份格式 7（`Data/cherrystudio.sqlite`） |
-| Kelivo | 1.3.10 / 1.3.9 / 1.3.8 | Chatbox V2 ZIP（走 Kelivo「从 Chatbox 导入」） |
+| Chatbox | 1.25.0 / 1.24.4 / 1.24.3 / 1.24.2 / 1.23.4 / 1.23.3 | Chatbox V2 ZIP（1.23.5 只有桌面版；1.25.0 导出默认 V3） |
+| Cherry Studio | 2.2.8 / 2.2.7 / 2.2.6 / 2.2.5 / 2.2.3 / 2.2.0 / 2.1.10 / 2.1.9 | 备份格式 7（`Data/cherrystudio.sqlite`） |
+| Kelivo | 1.3.10 / 1.3.9 / 1.3.8 / 1.3.7 / 1.3.6 / 1.3.5 / 1.3.4 / 1.3.3 | Chatbox V2 ZIP（走 Kelivo「从 Chatbox 导入」） |
 | Operit | 1.12.2 / 1.12.1 / 1.12.0 | Operit 数据库备份 ZIP（启动时自动迁移） |
 
 格式相同时导出的内容一致；版本号用于 Cherry 备份元数据和报告文字。DeepSeek 目标固定为 Markdown 对话记录。
@@ -364,6 +364,14 @@ v1.2 起文件改由原生层直读 `content://` 并流式上传（解决部分�
 卡在首次启动，未完成实测；且该镜像自带 2016 年的老 WebView，不能代表真实设备。
 arm64 真机未实测（APK 内已带 arm64 运行时）。
 
+v0.0.2（versionName 0.0.2，versionCode 5，2026-12-19）：
+- 功能更新独立升版本号，不再覆盖旧 Release（v0.0.1 保持原样）。
+- RikkaHub 3.4.0 / DB35（`ConversationEntity.preview` 回填）、Chatbox 1.25.0、Cherry Studio 2.2.8、Kelivo 1.3.10（2026-12-18 内容并入本版）。
+- 目标应用版本列表只增不删：Chatbox 保留 1.24.2 / 1.23.4 / 1.23.3，Cherry 保留 2.2.5 / 2.2.3 / 2.2.0 / 2.1.10 / 2.1.9，Kelivo 保留 1.3.7–1.3.3 等已验证旧版本。
+- 页面页脚新增低调的 GitHub 仓库 + Star 链接；Android 上点开后用系统浏览器打开，不打断转换页面。
+- 两轮严格审计修复：notice part、server_tool/answered/reasoning 版本门槛、settings 枚举白名单、fork 推断（v28 结构不再被高估为 v31）、preview 回填、跨应用 Cherry/Kelivo/Chatbox/Operit 修正、英文界面完整本地化、Android 生命周期与下载清理等。
+- 138 项测试 + 108 子测试通过，全量矩阵 784 + 175 组通过。
+
 v0.0.1（versionName 0.0.1，versionCode 4，2026-11-21）：
 - **枫桥 / MemoryDepot** 改名后的首个公开版本，包名 `com.memorydepot.converter`。
 - 六应用互转（DeepSeek / RikkaHub / Chatbox / Cherry Studio / Kelivo / Operit），
@@ -375,7 +383,7 @@ v0.0.1（versionName 0.0.1，versionCode 4，2026-11-21）：
 - 页面按语言缓存、并发队列加大；模板库里的本机路径已清除；启用新的签名密钥。
 - 107 项测试通过。
 
-0.0.2 / 0.0.3 是本机内部迭代，未单独发布，功能已并入 0.0.1。
+（注：早先的 0.0.2 / 0.0.3 是本机内部迭代，未单独发布，功能已并入 0.0.1；2026-12-19 起 0.0.2 重新用作公开版本号。）
 
 v3.20（versionCode 45）做开源前的多平台收尾和代码审计：
 - 界面改成多平台品牌：网页页头使用 MemoryDepot 产品图标，标题「枫桥 · MemoryDepot」，

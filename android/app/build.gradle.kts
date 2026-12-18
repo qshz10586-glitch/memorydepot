@@ -11,8 +11,8 @@ android {
         applicationId = "com.memorydepot.converter"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.0.1"
+        versionCode = 5
+        versionName = "0.0.2"
 
         ndk {
             // -PonlyArm64=true 时只打 arm64，用于在带 ARM 翻译的 x86_64 模拟器上验证 arm64 运行时。

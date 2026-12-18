@@ -1020,6 +1020,11 @@ PAGE = r"""<!doctype html>
     letter-spacing: .04em;
   }
   footer span { margin: 0 7px; }
+  footer a.repo-link {
+    margin-left: 10px; color: var(--muted); text-decoration: none;
+    border-bottom: 1px dotted var(--line-strong);
+  }
+  footer a.repo-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
   [hidden] { display: none !important; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 640px) {
@@ -1344,6 +1349,7 @@ PAGE = r"""<!doctype html>
 
   <footer>
     <span>文件不会上传</span>·<span>原备份只读</span>·<span>结果另存新文件</span>
+    <a class="repo-link" href="https://github.com/qshz10586-glitch/memorydepot" target="_blank" rel="noopener">GitHub 仓库 · 点个 Star</a>
   </footer>
 </div>
 

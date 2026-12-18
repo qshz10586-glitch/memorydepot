@@ -185,7 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_convert.add_argument(
         "--app-version",
-        help="目标应用版本（每个应用最近三个正式版之一）；不填用最新版。"
+        help="目标应用版本（可选版本列表之一，列表只增不删）；不填用最新版。"
              "Chatbox/Kelivo/Cherry/Operit 的备份格式相同，版本会影响报告和 Cherry 元数据",
     )
     p_convert.add_argument("-o", "--output")

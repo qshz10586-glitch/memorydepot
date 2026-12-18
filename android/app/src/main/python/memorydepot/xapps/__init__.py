@@ -122,7 +122,7 @@ def export_to(source_path: str | Path, target_app: str,
               progress=None, app_version: str | None = None) -> tuple[Path, ImportedResult]:
     """把任意来源导出成 DeepSeek/Chatbox/Cherry/Kelivo/Operit 备份。
 
-    ``app_version`` 是目标应用要导入的版本（最近三个正式版之一）；格式相同时只影响
+    ``app_version`` 是目标应用要导入的版本（已验证版本列表之一，新版本在前）；格式相同时只影响
     Cherry 的元数据与报告文字。
     """
     target_app = (target_app or "").lower()
